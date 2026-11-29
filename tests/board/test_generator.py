@@ -2,7 +2,9 @@
 
 import random
 
-from minesweeper.board.generator import BoardGenerator
+import pytest
+
+from minesweeper.board.generator import BoardGenerator, InvalidBoardConfig
 
 
 def test_board_be_001_2_s1a_same_seed_returns_equal_grids():
@@ -32,6 +34,20 @@ def test_board_be_001_2_s1b_generated_grid_has_correct_shape_and_mine_count():
     assert all_cells.count(".") == 7
 
 
+def test_board_be_001_2_s1c_module_level_random_reseed_does_not_affect_result():
+    # GIVEN a grid generated from an injected rng
+    rng = random.Random(42)
+    g1 = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
+
+    # WHEN the module-level random is reseeded between calls
+    random.seed(99999)
+
+    # THEN a second identical injected rng still produces the same grid
+    rng2 = random.Random(42)
+    g2 = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng2)
+    assert g1 == g2
+
+
 def test_board_be_001_2_s2a_zero_mines_produces_all_safe_grid():
     # GIVEN a 1x1 board with 0 mines
     rng = random.Random(7)
@@ -58,15 +74,12 @@ def test_board_be_001_2_s2b_all_cells_mined_produces_all_mine_grid():
     assert all_cells.count(".") == 0
 
 
-def test_board_be_001_2_s1c_module_level_random_reseed_does_not_affect_result():
-    # GIVEN a grid generated from an injected rng
-    rng = random.Random(42)
-    g1 = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
+def test_board_be_001_2_s3a_mines_exceeding_cells_raises_invalid_board_config():
+    # GIVEN a 3x3 board configuration where mines=10 exceeds rows*cols=9
+    rng = random.Random(1)
 
-    # WHEN the module-level random is reseeded between calls
-    random.seed(99999)
+    # WHEN generate is called with mines > rows*cols
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=3, cols=3, mines=10, rng=rng)
 
-    # THEN a second identical injected rng still produces the same grid
-    rng2 = random.Random(42)
-    g2 = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng2)
-    assert g1 == g2
+    # THEN InvalidBoardConfig is raised and no Grid is returned

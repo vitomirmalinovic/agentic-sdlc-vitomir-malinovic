@@ -5,6 +5,10 @@ import random as _random_module
 from minesweeper.board.grid import Grid
 
 
+class InvalidBoardConfig(Exception):  # noqa: N818
+    """Raised when the requested board configuration violates a domain invariant."""
+
+
 class BoardGenerator:
     """Generates a mine-layout :class:`Grid` from an injected ``random.Random``."""
 
@@ -22,7 +26,14 @@ class BoardGenerator:
         Returns:
             An immutable :class:`Grid` where mine cells are ``"*"`` and
             empty cells are ``"."``.
+
+        Raises:
+            InvalidBoardConfig: If *mines* is negative or exceeds rows*cols.
         """
+        if mines > rows * cols:
+            raise InvalidBoardConfig(
+                f"mine count {mines} exceeds board size {rows * cols}"
+            )
         all_positions = [(r, c) for r in range(rows) for c in range(cols)]
         mine_positions = set(rng.sample(all_positions, k=mines))
 
