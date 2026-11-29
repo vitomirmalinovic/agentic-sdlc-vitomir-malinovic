@@ -171,3 +171,36 @@ def test_board_infra_001_3_s2_no_json_or_scores_file_written_by_board_context(
     after_scores = set(tmp_path.glob("scores*"))
     assert after_json == set()
     assert after_scores == set()
+
+
+def test_board_infra_001_4_s1_generate_emits_one_debug_record_no_stdout(
+    caplog,
+    capsys,
+):
+    """BOARD-INFRA-001.4-S1: generate emits exactly one DEBUG record, no stdout."""
+    import logging
+
+    # GIVEN the minesweeper logger with DEBUG level enabled via caplog
+    caplog.set_level(logging.DEBUG, logger="minesweeper")
+
+    # WHEN BoardGenerator.generate is called with rows=3, cols=3, mines=2
+    rng = random.Random(42)
+    BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
+
+    # THEN exactly one DEBUG record is emitted on the "minesweeper" logger,
+    # and it contains rows=3, cols=3, mines=2 (no seed; the rng carries it)
+    debug_records = [
+        r
+        for r in caplog.records
+        if r.name == "minesweeper" and r.levelno == logging.DEBUG
+    ]
+    assert len(debug_records) == 1
+    message = debug_records[0].getMessage()
+    assert "rows=3" in message
+    assert "cols=3" in message
+    assert "mines=2" in message
+
+    # THEN no board content is written to stdout (stdout is owned by the Renderer)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "rows=3" not in captured.err
