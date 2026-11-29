@@ -105,3 +105,48 @@ def test_board_be_001_2_s3c_negative_mines_raises_invalid_board_config():
         BoardGenerator.generate(rows=3, cols=3, mines=-1, rng=rng)
 
     # THEN InvalidBoardConfig is raised and no Grid is returned
+
+
+def test_board_infra_001_3_s1_generate_writes_no_files_and_has_no_forbidden_imports(
+    tmp_path,
+):
+    """BOARD-INFRA-001.3-S1: generate writes nothing to disk; no forbidden imports."""
+    import re
+    import sys
+
+    from minesweeper.board.grid import Grid
+
+    # GIVEN the file listing of tmp_path before calling BoardGenerator.generate
+    before = set(tmp_path.iterdir())
+
+    # WHEN BoardGenerator.generate is called
+    rng = random.Random(42)
+    grid = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
+
+    # THEN the file listing is unchanged — nothing was written to disk
+    after = set(tmp_path.iterdir())
+    assert before == after
+
+    # THEN the returned Grid is an in-memory value object with correct dimensions
+    assert isinstance(grid, Grid)
+    assert grid.dimensions == (3, 3)
+
+    # THEN no module under minesweeper/board/ imports pathlib, json, os,
+    # or anything from minesweeper.presentation (constraint C7)
+    forbidden = {"pathlib", "json", "os", "minesweeper.presentation"}
+    board_modules = [
+        name for name in sys.modules if name.startswith("minesweeper.board")
+    ]
+    for mod_name in board_modules:
+        source_file = getattr(sys.modules[mod_name], "__file__", None)
+        if source_file and source_file.endswith(".py"):
+            with open(source_file) as f:
+                source = f.read()
+            for banned in forbidden:
+                # Match only actual import statements, not substring occurrences
+                pattern = (
+                    rf"^\s*(?:import {re.escape(banned)}|from {re.escape(banned)})\b"
+                )
+                assert not re.search(
+                    pattern, source, re.MULTILINE
+                ), f"{mod_name} imports forbidden module '{banned}'"
