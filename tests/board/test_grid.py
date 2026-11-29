@@ -44,3 +44,22 @@ def test_board_be_001_1_s2b_given_grid_when_mutate_cells_then_raises_type_error(
 
     # THEN the original value is unchanged
     assert grid_a.at(0, 0) == "*"
+
+
+def test_board_be_001_1_s3a_shape_mismatch_raises_value_error():
+    # GIVEN cells where the second row has only 2 columns instead of 3
+    cells = [["*", ".", "."], [".", "."]]
+
+    # WHEN Grid(rows=3, cols=3, cells=...) is called with the mismatched data
+    with pytest.raises(ValueError):
+        Grid(rows=3, cols=3, cells=cells)
+
+
+def test_board_be_001_1_s3b_out_of_bounds_at_raises_index_error():
+    # GIVEN a valid 3x3 Grid
+    cells = [["*", ".", "."], [".", ".", "."], [".", ".", "*"]]
+    grid = Grid(rows=3, cols=3, cells=cells)
+
+    # WHEN at(5, 5) is called — both row and col exceed the grid bounds
+    with pytest.raises(IndexError):
+        grid.at(5, 5)

@@ -14,6 +14,11 @@ class Grid:
         cols: int,
         cells: list[list[str]],
     ) -> None:
+        if len(cells) != rows or any(len(r) != cols for r in cells):
+            raise ValueError(
+                f"Shape mismatch: expected {rows}x{cols}, "
+                f"got {len(cells)} rows with lengths {[len(r) for r in cells]}"
+            )
         self.rows = rows
         self.cols = cols
         # Freeze the mutable input into an immutable tuple-of-tuples.
