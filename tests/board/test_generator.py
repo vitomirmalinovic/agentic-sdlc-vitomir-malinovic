@@ -150,3 +150,24 @@ def test_board_infra_001_3_s1_generate_writes_no_files_and_has_no_forbidden_impo
                 assert not re.search(
                     pattern, source, re.MULTILINE
                 ), f"{mod_name} imports forbidden module '{banned}'"
+
+
+def test_board_infra_001_3_s2_no_json_or_scores_file_written_by_board_context(
+    tmp_path,
+):
+    """BOARD-INFRA-001.3-S2: board generate creates no *.json or scores* file."""
+    # GIVEN the working directory contains no *.json or scores* files before the call
+    before_json = set(tmp_path.glob("*.json"))
+    before_scores = set(tmp_path.glob("scores*"))
+    assert before_json == set()
+    assert before_scores == set()
+
+    # WHEN BoardGenerator.generate is called (the Board context's only entry point)
+    rng = random.Random(42)
+    BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
+
+    # THEN no *.json or scores* file was created in the working directory
+    after_json = set(tmp_path.glob("*.json"))
+    after_scores = set(tmp_path.glob("scores*"))
+    assert after_json == set()
+    assert after_scores == set()
