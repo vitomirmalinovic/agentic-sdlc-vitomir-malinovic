@@ -94,3 +94,14 @@ def test_board_be_001_2_s3b_zero_rows_raises_invalid_board_config():
         BoardGenerator.generate(rows=0, cols=3, mines=2, rng=rng)
 
     # THEN InvalidBoardConfig is raised and no Grid is returned
+
+
+def test_board_be_001_2_s3c_negative_mines_raises_invalid_board_config():
+    # GIVEN a configuration with a negative mine count
+    rng = random.Random(1)
+
+    # WHEN generate is called with mines=-1
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=3, cols=3, mines=-1, rng=rng)
+
+    # THEN InvalidBoardConfig is raised and no Grid is returned

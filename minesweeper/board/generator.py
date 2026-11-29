@@ -30,9 +30,9 @@ class BoardGenerator:
         Raises:
             InvalidBoardConfig: If *mines* is negative or exceeds rows*cols.
         """
-        if mines > rows * cols:
+        if mines < 0 or mines > rows * cols:
             raise InvalidBoardConfig(
-                f"mine count {mines} exceeds board size {rows * cols}"
+                f"invalid mine count {mines} for board {rows}x{cols}"
             )
         all_positions = [(r, c) for r in range(rows) for c in range(cols)]
         mine_positions = set(rng.sample(all_positions, k=mines))
