@@ -83,3 +83,14 @@ def test_board_be_001_2_s3a_mines_exceeding_cells_raises_invalid_board_config():
         BoardGenerator.generate(rows=3, cols=3, mines=10, rng=rng)
 
     # THEN InvalidBoardConfig is raised and no Grid is returned
+
+
+def test_board_be_001_2_s3b_zero_rows_raises_invalid_board_config():
+    # GIVEN a configuration with zero rows
+    rng = random.Random(1)
+
+    # WHEN generate is called with rows=0
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=0, cols=3, mines=2, rng=rng)
+
+    # THEN InvalidBoardConfig is raised and no Grid is returned
