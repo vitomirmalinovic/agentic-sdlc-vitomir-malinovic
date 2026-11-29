@@ -4,8 +4,8 @@
   "prompt": "file://./tdd-bdd-prompt.md",
   "tools": [
     "read",
-    "write",
-    "shell"
+    "shell",
+    "write"
   ],
   "allowedTools": [
     "read"
@@ -13,12 +13,33 @@
   "resources": [
     "file://docs/user-stories/**/*.md"
   ],
-  "hooks": {
-    "postToolUse": [
-      {
-        "matcher": "fs_write",
+  "hooks": [
+    {
+      "name": "postToolUse-0",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "docker run --rm -v \"$(pwd)\":/app -w /app kata-tests python -m pytest tests/ -q --tb=short -p no:cacheprovider 2>&1 | tail -20"
+      },
+      "timeout": 10
+    }
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
       }
     ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:64f33aa1d5c41dbc2f035597c89981dad1bcee28b9ab4e27ef714748e4a4ac85",
+    "source": "sha256:37f298059c077d4adde834fe7c8fc4402588edfa1f2ef50a470f5f6e8f4edd20"
   }
 }
