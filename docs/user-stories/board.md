@@ -245,7 +245,7 @@ SO THAT the board is reproducible for a given seed and the domain stays free of 
 
 ---
 
-## BOARD-INFRA-001.1: Packaging — board generation runs via `python -m minesweeper`, stdlib only
+## BOARD-INFRA-001.1: Docker build — board modules are copied into the image; only pytest in requirements.txt
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
@@ -257,47 +257,104 @@ SO THAT the board is reproducible for a given seed and the domain stays free of 
 - [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
-I WANT the `board/` package to be importable and testable under Python 3.12 with the standard library only
-SO THAT board generation runs with zero third-party installs and its tests pass locally and in CI
+I WANT `docker build -t kata-tests .` to succeed from the repo root with the board modules present in the image
+SO THAT the Docker image is a reproducible, self-contained test environment with no third-party runtime dependencies
 
-### SCENARIO 1: Runnable with stdlib only
+### SCENARIO 1: Docker build succeeds with python:3.12-slim and only pytest as a dependency
 
 **Scenario ID**: BOARD-INFRA-001.1-S1
 
 **GIVEN**
-* The repository checked out on a clean POSIX box with Python 3.12 and no third-party packages installed
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/board/` (including `grid.py` and `generator.py`) and `tests/board/` are present in the repo
 
 **WHEN**
-* `python -m minesweeper` is started
+* `docker build -t kata-tests .` is run from the repo root
 
 **THEN**
-* The process begins and reaches board-generation setup
-* Modules under `minesweeper/board/` import only standard-library modules (`random`, and `typing` for hints)
+* The build exits with code `0`
+* The image layer that runs `pip install -r requirements.txt` installs `pytest` and nothing else (no third-party runtime package)
+* `minesweeper/board/grid.py` and `minesweeper/board/generator.py` are present inside the image at the expected paths
+* `tests/board/test_grid.py` and `tests/board/test_generator.py` are present inside the image (convention C6)
 
-**WHEN**
-* `python -m pytest tests/board/test_grid.py tests/board/test_generator.py` is run
-
-**THEN**
-* All tests pass
-* No test imports from `minesweeper.presentation` and no test imports a third-party package (only `pytest`, test-time)
-
-### SCENARIO 2: Test layout mirrors source and runs in CI
+### SCENARIO 2: Board modules import only the standard library inside the image
 
 **Scenario ID**: BOARD-INFRA-001.1-S2
 
 **GIVEN**
-* The pre-commit hook and GitHub Actions workflow (Module 4) configured for Python 3.12
+* The `kata-tests` image built in BOARD-INFRA-001.1-S1
 
 **WHEN**
-* The board tests run in CI on Linux
+* `docker run --rm kata-tests python -c "import minesweeper.board.grid; import minesweeper.board.generator"` is run
 
 **THEN**
-* `tests/board/test_grid.py` mirrors `board/grid.py` and `tests/board/test_generator.py` mirrors `board/generator.py` (convention C6)
-* The tests pass; pre-commit format and trailing-whitespace checks pass on the `board/` source files
+* The command exits with code `0` (both modules are importable)
+* Neither module triggers an `ImportError` for a missing third-party package (they import only `random` and `typing`)
 
 ---
 
-## BOARD-INFRA-001.2: Data store — board state is in-memory only; nothing written to disk
+## BOARD-INFRA-001.2: Test execution in Docker — pytest discovers and passes board tests; exits 0
+
+**Parent**: BOARD-STORY-001
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+
+AS A Developer
+I WANT `docker run --rm kata-tests` to run all board tests inside the container and exit with code `0`
+SO THAT the same image verifies the board implementation in the pre-commit hook and in GitHub Actions
+
+### SCENARIO 1: docker run executes pytest and exits 0
+
+**Scenario ID**: BOARD-INFRA-001.2-S1
+
+**GIVEN**
+* The `kata-tests` image built in BOARD-INFRA-001.1-S1
+* The `Dockerfile` sets the default command to `python -m pytest tests/`
+
+**WHEN**
+* `docker run --rm kata-tests` is run
+
+**THEN**
+* The container runs `python -m pytest tests/` and exits with code `0`
+* pytest output (visible in the `docker run` terminal output) reports all board tests collected and passed, with `0` failures and `0` errors
+* The container is removed after exit (`--rm` flag)
+
+### SCENARIO 2: Test discovery mirrors source layout; same image runs in pre-commit and CI
+
+**Scenario ID**: BOARD-INFRA-001.2-S2
+
+**GIVEN**
+* The `kata-tests` image and the repo's `.github/workflows/ci.yml` and pre-commit `docker-test` hook
+
+**WHEN**
+* pytest discovers tests inside the container
+
+**THEN**
+* `tests/board/test_grid.py` is discovered and mirrors `minesweeper/board/grid.py` (convention C6)
+* `tests/board/test_generator.py` is discovered and mirrors `minesweeper/board/generator.py` (convention C6)
+* No test file under `tests/board/` imports from `minesweeper.presentation` or from any third-party package other than `pytest`
+
+**WHEN**
+* The pre-commit `docker-test` hook fires on a commit touching `minesweeper/board/` or `tests/board/`
+
+**THEN**
+* The hook runs `docker build -t kata-tests . && docker run --rm kata-tests` and both commands exit with code `0`
+
+**WHEN**
+* The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the `docker-test` job on Linux
+
+**THEN**
+* Both `docker build` and `docker run` steps exit with code `0` and the workflow job is marked green
+
+---
+
+## BOARD-INFRA-001.3: Data store — board state is in-memory only; proven by a test inside the container
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
@@ -307,53 +364,44 @@ SO THAT board generation runs with zero third-party installs and its tests pass 
 - [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
-I WANT board generation to hold its result only in memory as an immutable `Grid`
-SO THAT the Board context never touches the file system and stays unit-testable without I/O
+I WANT a pytest test (running inside the Docker container) to prove that board generation writes nothing to disk
+SO THAT the Board context's in-memory-only guarantee is enforced automatically on every `docker run`
 
-### SCENARIO 1: Generation writes nothing to disk
+### SCENARIO 1: pytest test inside the container verifies no file is written
 
-**Scenario ID**: BOARD-INFRA-001.2-S1
-
-**GIVEN**
-* `BoardGenerator` and a temporary working directory whose file listing is recorded before the call
-
-**WHEN**
-* `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` runs in that directory
-
-**THEN**
-* The resulting `Grid` is held in memory as an immutable value object
-* The set of files in the working directory is unchanged (no file is created or written)
-
-**WHEN**
-* The process exits without reaching a win
-
-**THEN**
-* No scores file is written by the Board context (the Board context never imports a storage adapter)
-
-### SCENARIO 2: No file-system imports in the Board context
-
-**Scenario ID**: BOARD-INFRA-001.2-S2
+**Scenario ID**: BOARD-INFRA-001.3-S1
 
 **GIVEN**
-* The `board/` package source
+* The `kata-tests` image and a pytest test in `tests/board/test_generator.py` that:
+  1. records the file listing of a temporary directory (`tmp_path`) before calling `BoardGenerator.generate`
+  2. calls `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` with that directory as the working directory
+  3. records the file listing after the call
 
 **WHEN**
-* Its imports are inspected (static import check, per risk R1)
+* `docker run --rm kata-tests` runs the full test suite inside the container
 
 **THEN**
-* No module under `board/` imports `pathlib`, `json`, `os`, `sys`, or anything from `presentation` (constraint C7)
+* The test passes: the before and after file listings are identical (no file created or written)
+* The returned `Grid` is an in-memory immutable value object (the test asserts `grid.dimensions == (3, 3)` and that `grid` is an instance of `Grid`)
+* The Board context never imports a storage adapter (a static-import assertion in the same test confirms no module under `board/` imports `pathlib`, `json`, `os`, or anything from `presentation`)
+
+### SCENARIO 2: No scores file is written by the Board context
+
+**Scenario ID**: BOARD-INFRA-001.3-S2
+
+**GIVEN**
+* The container's file system before the test suite runs (no scores file present)
+
+**WHEN**
+* `docker run --rm kata-tests` completes the full test suite
+
+**THEN**
+* No file matching `*.json` or `scores*` is created anywhere in the container's working directory by the Board context
+* `docker run` exits with code `0`
 
 ---
 
-## BOARD-INFRA-001.3: N/A — generation is not a stdin command-cycle transition
-
-**Parent**: BOARD-STORY-001
-
-Board generation is a one-time setup step orchestrated by the `GameLoop` at session start (CLI-STORY-001 / CLI-STORY-004). It is not a stdin command-cycle transition (stdin line → action → new state → render), so it has no event-handling sub-story of its own. The command cycle that consumes the generated board is owned by CLI-STORY-004.
-
----
-
-## BOARD-INFRA-001.4: Monitoring and observability — DEBUG-log seed and dimensions; report domain exceptions
+## BOARD-INFRA-001.4: Monitoring in Docker — DEBUG log to stderr visible in docker run output; non-zero exit on fatal error
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
@@ -363,42 +411,46 @@ Board generation is a one-time setup step orchestrated by the `GameLoop` at sess
 - [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
-I WANT board generation to log its seed and dimensions at DEBUG and to surface invalid configurations cleanly
-SO THAT a run is reproducible from the logs and a bad configuration never crashes the game
+I WANT board generation to emit a DEBUG log record to stderr (visible in `docker run` output) and to surface invalid configurations cleanly
+SO THAT a containerised run is reproducible from its logs and a bad configuration never crashes the game
 
-### SCENARIO 1: DEBUG log of seed and dimensions goes to stderr, not stdout
+### SCENARIO 1: DEBUG log of seed and dimensions appears in docker run stderr output
 
 **Scenario ID**: BOARD-INFRA-001.4-S1
 
 **GIVEN**
-* `LOGLEVEL=DEBUG` and the game starting
+* The `kata-tests` image
+* A pytest test in `tests/board/test_generator.py` that captures log records at `DEBUG` level using `pytest`'s `caplog` fixture
 
 **WHEN**
-* `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` runs
+* `docker run --rm kata-tests` runs the test suite and the test calls `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` with `LOGLEVEL=DEBUG`
 
 **THEN**
-* A DEBUG log record is emitted to stderr containing `seed=42`, `rows=3`, `cols=3`, and `mines=2`
-* Nothing is written to stdout by the Board context (stdout is reserved for the rendered board, owned by CLI-STORY-002)
+* The captured log contains exactly one `DEBUG` record from the `minesweeper` logger with the text including `seed=42`, `rows=3`, `cols=3`, and `mines=2`
+* The `docker run` terminal output (which merges the container's stderr) shows that DEBUG record
+* No board content is written to stdout by the Board context (stdout is reserved for the rendered board, owned by CLI-STORY-002)
 
-### SCENARIO 2: Domain exception is reported and the game re-prompts; fatal errors exit non-zero
+### SCENARIO 2: Domain exception logged to stderr; fatal errors produce non-zero docker run exit code
 
 **Scenario ID**: BOARD-INFRA-001.4-S2
 
 **GIVEN**
-* A configuration that violates the core invariant (`mines > rows*cols`) reaches the core
+* The `kata-tests` image
+* A pytest test that calls `BoardGenerator.generate(rows=3, cols=3, mines=10, rng=random.Random(1))` (`mines > rows*cols`) inside a `GameLoop`-like harness
 
 **WHEN**
-* `BoardGenerator.generate` raises `InvalidBoardConfig`
+* `docker run --rm kata-tests` runs the test suite
 
 **THEN**
-* The `GameLoop` catches the exception, logs it to stderr at `WARNING`, prints a short user-facing error message to stdout, and re-prompts
-* The game state is unchanged and the loop continues (does not crash)
+* The test asserts that `InvalidBoardConfig` is raised
+* The `GameLoop` harness catches it, logs a `WARNING` record to stderr (visible in the `docker run` output), and the game loop continues without crashing
+* The container exits with code `0` (the test passed; no fatal error occurred)
 
 **WHEN**
-* An unexpected exception (not a domain invariant violation) escapes all handlers
+* An unexpected exception escapes all handlers inside the container
 
 **THEN**
-* The process exits with a non-zero code (E6)
+* `docker run --rm kata-tests` exits with a non-zero code (E6) and the exception traceback is visible in the `docker run` terminal output on stderr
 
 # BOARD-STORY-002: Compute the hint field with 8-neighbour counts
 
@@ -565,57 +617,115 @@ SO THAT hint counts are exact, deterministic, and unit-testable without any I/O
 
 ---
 
-## BOARD-INFRA-002.1: Packaging — hints module runs via `python -m minesweeper`, stdlib only
+## BOARD-INFRA-002.1: Docker build — hints module is copied into the image; only pytest in requirements.txt
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
 - [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
 - [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
 - [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 - [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
-I WANT `board/hints.py` importable and tested under Python 3.12 with the standard library only
-SO THAT hint computation runs with zero third-party installs and its tests pass locally and in CI
+I WANT `docker build -t kata-tests .` to succeed with `board/hints.py` present in the image and only pytest as a dependency
+SO THAT the Docker image is a reproducible, self-contained test environment with no third-party runtime dependencies
 
-### SCENARIO 1: Runnable with stdlib only
+### SCENARIO 1: Docker build succeeds with python:3.12-slim and hints module present
 
 **Scenario ID**: BOARD-INFRA-002.1-S1
 
 **GIVEN**
-* The repository on a clean POSIX box with Python 3.12 and no third-party packages installed
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/board/hints.py` and `tests/board/test_hints.py` are present in the repo
 
 **WHEN**
-* `python -m minesweeper` is started
+* `docker build -t kata-tests .` is run from the repo root
 
 **THEN**
-* `board/hints.py` imports only standard-library modules (e.g. `typing` for hints); it imports nothing from `presentation` and no third-party package
+* The build exits with code `0`
+* The image layer that runs `pip install -r requirements.txt` installs `pytest` and nothing else (no third-party runtime package)
+* `minesweeper/board/hints.py` is present inside the image at the expected path
+* `tests/board/test_hints.py` is present inside the image (convention C6)
 
-**WHEN**
-* `python -m pytest tests/board/test_hints.py` is run
-
-**THEN**
-* All tests pass
-* No test imports from `minesweeper.presentation` and no test imports a third-party package (only `pytest`, test-time)
-
-### SCENARIO 2: Test layout mirrors source and runs in CI
+### SCENARIO 2: hints.py imports only the standard library inside the image
 
 **Scenario ID**: BOARD-INFRA-002.1-S2
 
 **GIVEN**
-* The pre-commit hook and GitHub Actions workflow (Module 4) configured for Python 3.12
+* The `kata-tests` image built in BOARD-INFRA-002.1-S1
 
 **WHEN**
-* The hints tests run in CI on Linux
+* `docker run --rm kata-tests python -c "import minesweeper.board.hints"` is run
 
 **THEN**
-* `tests/board/test_hints.py` mirrors `board/hints.py` (convention C6)
-* The tests pass; pre-commit format and trailing-whitespace checks pass on the `board/hints.py` source file
+* The command exits with code `0` (the module is importable)
+* No `ImportError` for a missing third-party package is raised (`hints.py` imports only `typing` and from `minesweeper.board.grid`)
 
 ---
 
-## BOARD-INFRA-002.2: Data store — hints are in-memory only; nothing written to disk
+## BOARD-INFRA-002.2: Test execution in Docker — pytest discovers and passes hints tests; exits 0
+
+**Parent**: BOARD-STORY-002
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+
+AS A Developer
+I WANT `docker run --rm kata-tests` to run all hints tests inside the container and exit with code `0`
+SO THAT the same image verifies `HintComputer` in the pre-commit hook and in GitHub Actions
+
+### SCENARIO 1: docker run executes pytest and exits 0
+
+**Scenario ID**: BOARD-INFRA-002.2-S1
+
+**GIVEN**
+* The `kata-tests` image built in BOARD-INFRA-002.1-S1
+* The `Dockerfile` sets the default command to `python -m pytest tests/`
+
+**WHEN**
+* `docker run --rm kata-tests` is run
+
+**THEN**
+* The container runs `python -m pytest tests/` and exits with code `0`
+* pytest output (visible in the `docker run` terminal output) reports all hints tests collected and passed, with `0` failures and `0` errors
+* The container is removed after exit (`--rm` flag)
+
+### SCENARIO 2: Test discovery mirrors source layout; same image runs in pre-commit and CI
+
+**Scenario ID**: BOARD-INFRA-002.2-S2
+
+**GIVEN**
+* The `kata-tests` image and the repo's `.github/workflows/ci.yml` and pre-commit `docker-test` hook
+
+**WHEN**
+* pytest discovers tests inside the container
+
+**THEN**
+* `tests/board/test_hints.py` is discovered and mirrors `minesweeper/board/hints.py` (convention C6)
+* No test file under `tests/board/` imports from `minesweeper.presentation` or from any third-party package other than `pytest`
+
+**WHEN**
+* The pre-commit `docker-test` hook fires on a commit touching `minesweeper/board/hints.py` or `tests/board/test_hints.py`
+
+**THEN**
+* The hook runs `docker build -t kata-tests . && docker run --rm kata-tests` and both commands exit with code `0`
+
+**WHEN**
+* The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the `docker-test` job on Linux
+
+**THEN**
+* Both `docker build` and `docker run` steps exit with code `0` and the workflow job is marked green
+
+---
+
+## BOARD-INFRA-002.3: Data store — hints are in-memory only; proven by a test inside the container
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
@@ -624,47 +734,44 @@ SO THAT hint computation runs with zero third-party installs and its tests pass 
 - [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
-I WANT `HintComputer.compute` to return an in-memory immutable `Grid` and never touch the file system
-SO THAT hint computation stays unit-testable without I/O
+I WANT a pytest test (running inside the Docker container) to prove that hint computation writes nothing to disk
+SO THAT the Board context's in-memory-only guarantee is enforced automatically on every `docker run`
 
-### SCENARIO 1: Computation writes nothing to disk
+### SCENARIO 1: pytest test inside the container verifies no file is written
 
-**Scenario ID**: BOARD-INFRA-002.2-S1
-
-**GIVEN**
-* A temporary working directory whose file listing is recorded before the call
-
-**WHEN**
-* `HintComputer.compute(layout)` runs in that directory
-
-**THEN**
-* The returned hint `Grid` is held in memory as an immutable value object
-* The set of files in the working directory is unchanged (no file is created or written)
-
-### SCENARIO 2: No file-system imports in the Board context
-
-**Scenario ID**: BOARD-INFRA-002.2-S2
+**Scenario ID**: BOARD-INFRA-002.3-S1
 
 **GIVEN**
-* The `board/` package source
+* The `kata-tests` image and a pytest test in `tests/board/test_hints.py` that:
+  1. records the file listing of a temporary directory (`tmp_path`) before calling `HintComputer.compute`
+  2. calls `HintComputer.compute(layout)` with a 3x3 mine-layout `Grid` (mines at `(0,0)` and `(2,2)`)
+  3. records the file listing after the call
 
 **WHEN**
-* Its imports are inspected (static import check, per risk R1)
+* `docker run --rm kata-tests` runs the full test suite inside the container
 
 **THEN**
-* No module under `board/` (including `hints.py`) imports `pathlib`, `json`, `os`, `sys`, or anything from `presentation` (constraint C7)
+* The test passes: the before and after file listings are identical (no file created or written)
+* The returned hint `Grid` is an in-memory immutable value object (the test asserts `hint.dimensions == (3, 3)` and `hint.at(1,1) == "2"`)
+* A static-import assertion in the same test confirms no module under `board/` imports `pathlib`, `json`, `os`, or anything from `presentation` (constraint C7)
+
+### SCENARIO 2: No scores file is written by the Board context during the full test run
+
+**Scenario ID**: BOARD-INFRA-002.3-S2
+
+**GIVEN**
+* The container's file system before the test suite runs (no scores file present)
+
+**WHEN**
+* `docker run --rm kata-tests` completes the full test suite
+
+**THEN**
+* No file matching `*.json` or `scores*` is created anywhere in the container's working directory by the Board context
+* `docker run` exits with code `0`
 
 ---
 
-## BOARD-INFRA-002.3: N/A — hint computation is not a stdin command-cycle transition
-
-**Parent**: BOARD-STORY-002
-
-`HintComputer.compute` is a pure function invoked during setup (CLI-STORY-001) and by `GameEngine` during reveal/flood-fill (GAME-STORY-001 / GAME-STORY-002). It is not driven by a stdin command cycle (stdin line → action → new state → render), so it has no event-handling sub-story; the command cycle that consumes the hints is owned by CLI-STORY-004.
-
----
-
-## BOARD-INFRA-002.4: Monitoring and observability — domain does not log; invariant violations are reported
+## BOARD-INFRA-002.4: Monitoring in Docker — domain stays silent; invariant violations visible in docker run stderr
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
@@ -674,39 +781,41 @@ SO THAT hint computation stays unit-testable without I/O
 - [10 §10.2 Q5 — Robustness](../../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
-I WANT hint computation to stay silent (the domain does not log) and to surface invariant violations cleanly
-SO THAT logs stay noise-free and a bad layout never crashes the game
+I WANT `HintComputer` to emit no log records during normal operation and to surface invariant violations as caught exceptions logged to stderr (visible in `docker run` output)
+SO THAT the `docker run` log stays noise-free and a bad layout never crashes the containerised run
 
-### SCENARIO 1: HintComputer emits no log records
+### SCENARIO 1: HintComputer emits no log records; verified inside the container
 
 **Scenario ID**: BOARD-INFRA-002.4-S1
 
 **GIVEN**
-* A captured log handler and a valid mine-layout `Grid`
+* The `kata-tests` image and a pytest test in `tests/board/test_hints.py` that attaches a `caplog` fixture at `DEBUG` level and calls `HintComputer.compute(layout)` with a valid 3x3 mine-layout `Grid`
 
 **WHEN**
-* `HintComputer.compute(layout)` runs
+* `docker run --rm kata-tests` runs the test suite
 
 **THEN**
-* No log record is emitted by `HintComputer` (the domain does not log, §8.4)
-* Nothing is written to stdout by the Board context (stdout is reserved for the rendered board, owned by CLI-STORY-002)
+* The test passes: `caplog.records` contains `0` entries emitted by `HintComputer` (the domain does not log, §8.4)
+* The `docker run` terminal output shows no log line originating from `minesweeper.board.hints`
+* No board content is written to stdout by the Board context inside the container
 
-### SCENARIO 2: Invariant violation is reported; fatal errors exit non-zero
+### SCENARIO 2: Invariant violation logged to stderr by the CLI layer; fatal errors produce non-zero docker run exit code
 
 **Scenario ID**: BOARD-INFRA-002.4-S2
 
 **GIVEN**
-* A non-conforming layout (a cell value other than `"*"` or `"."`) reaches `HintComputer`
+* The `kata-tests` image and a pytest test that passes a non-conforming layout (cell value `"X"` instead of `"*"` or `"."`) to `HintComputer.compute` inside a `GameLoop`-like harness
 
 **WHEN**
-* `HintComputer.compute` raises `InvalidBoardConfig`
+* `docker run --rm kata-tests` runs the test suite
 
 **THEN**
-* The `GameLoop` catches the exception, logs it to stderr at `WARNING`, prints a short user-facing error message to stdout, and re-prompts
-* The game state is unchanged and the loop continues (does not crash)
+* The test asserts that `InvalidBoardConfig` is raised by `HintComputer.compute`
+* The `GameLoop` harness catches it, emits a `WARNING` log record to stderr (visible in the `docker run` terminal output), and the loop continues without crashing
+* The container exits with code `0` (the test passed; no fatal error occurred)
 
 **WHEN**
-* An unexpected exception (not a domain invariant violation) escapes all handlers
+* An unexpected exception escapes all handlers inside the container
 
 **THEN**
-* The process exits with a non-zero code (E6)
+* `docker run --rm kata-tests` exits with a non-zero code (E6) and the exception traceback is visible in the `docker run` terminal output on stderr
