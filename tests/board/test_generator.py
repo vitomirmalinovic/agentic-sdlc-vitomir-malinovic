@@ -32,6 +32,32 @@ def test_board_be_001_2_s1b_generated_grid_has_correct_shape_and_mine_count():
     assert all_cells.count(".") == 7
 
 
+def test_board_be_001_2_s2a_zero_mines_produces_all_safe_grid():
+    # GIVEN a 1x1 board with 0 mines
+    rng = random.Random(7)
+
+    # WHEN generate is called with mines=0
+    g = BoardGenerator.generate(rows=1, cols=1, mines=0, rng=rng)
+
+    # THEN the grid has 1 safe cell and 0 mines
+    assert g.dimensions == (1, 1)
+    assert g.at(0, 0) == "."
+
+
+def test_board_be_001_2_s2b_all_cells_mined_produces_all_mine_grid():
+    # GIVEN a 3x3 board where mines == rows*cols (9)
+    rng = random.Random(1)
+
+    # WHEN generate is called with mines=9
+    g = BoardGenerator.generate(rows=3, cols=3, mines=9, rng=rng)
+
+    # THEN the grid has 9 mines and 0 safe cells
+    assert g.dimensions == (3, 3)
+    all_cells = [g.at(r, c) for r in range(3) for c in range(3)]
+    assert all_cells.count("*") == 9
+    assert all_cells.count(".") == 0
+
+
 def test_board_be_001_2_s1c_module_level_random_reseed_does_not_affect_result():
     # GIVEN a grid generated from an injected rng
     rng = random.Random(42)
