@@ -51,3 +51,28 @@ def test_board_story_001_s2_boundary_mine_counts_are_valid():
     cells = [grid_full.at(r, c) for r in range(3) for c in range(3)]
     assert cells.count("*") == 9
     assert cells.count(".") == 0
+
+
+def test_board_story_001_s3_invalid_configuration_raises_domain_exception():
+    import pytest
+
+    from minesweeper.board.generator import InvalidBoardConfig
+
+    # GIVEN the BoardGenerator component and a random.Random instance
+    # WHEN generate is called with mines > rows*cols (10 > 9)
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=3, cols=3, mines=10, rng=random.Random(1))
+
+    # THEN InvalidBoardConfig is raised and no Grid is returned
+
+    # WHEN generate is called with rows=0 (zero rows)
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=0, cols=3, mines=2, rng=random.Random(1))
+
+    # THEN InvalidBoardConfig is raised
+
+    # WHEN generate is called with mines=-1 (negative mine count)
+    with pytest.raises(InvalidBoardConfig):
+        BoardGenerator.generate(rows=3, cols=3, mines=-1, rng=random.Random(1))
+
+    # THEN InvalidBoardConfig is raised
