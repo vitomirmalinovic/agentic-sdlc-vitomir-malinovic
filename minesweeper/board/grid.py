@@ -2,16 +2,40 @@
 
 
 class Grid:
-    """A rows x cols grid of single-character cells."""
+    """An immutable rows x cols grid of single-character cells.
 
-    def __init__(self, rows: int, cols: int, cells: list[list[str]]) -> None:
+    Cells are stored as a tuple of tuples, making the value object safe to
+    share across bounded contexts without aliasing or mutation risk.
+    """
+
+    def __init__(
+        self,
+        rows: int,
+        cols: int,
+        cells: list[list[str]],
+    ) -> None:
         self.rows = rows
         self.cols = cols
-        self.cells = cells
+        # Freeze the mutable input into an immutable tuple-of-tuples.
+        self.cells: tuple[tuple[str, ...], ...] = tuple(tuple(row) for row in cells)
 
     @property
     def dimensions(self) -> tuple[int, int]:
+        """Return ``(rows, cols)``."""
         return (self.rows, self.cols)
 
     def at(self, row: int, col: int) -> str:
+        """Return the cell value at ``(row, col)``."""
         return self.cells[row][col]
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Grid):
+            return NotImplemented
+        return (
+            self.rows == other.rows
+            and self.cols == other.cols
+            and self.cells == other.cells
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.rows, self.cols, self.cells))

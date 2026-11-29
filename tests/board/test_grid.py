@@ -1,5 +1,7 @@
 """Tests for BOARD-BE-001.1: Grid, an immutable 2D value object."""
 
+import pytest
+
 from minesweeper.board.grid import Grid
 
 
@@ -17,3 +19,28 @@ def test_board_be_001_1_s1_given_3x3_layout_when_grid_constructed_then_cells_rea
     assert grid.at(0, 0) == "*"
     assert grid.at(2, 2) == "*"
     assert grid.at(1, 1) == "."
+
+
+def test_board_be_001_1_s2a_given_two_equal_grids_when_compared_then_value_equal():
+    # GIVEN two Grid instances built from equal data
+    cells = [["*", ".", "."], [".", ".", "."], [".", ".", "*"]]
+    grid_a = Grid(3, 3, cells)
+    grid_b = Grid(3, 3, cells)
+
+    # WHEN grid_a and grid_b are compared
+    # THEN they are equal by value and share the same hash
+    assert grid_a == grid_b
+    assert hash(grid_a) == hash(grid_b)
+
+
+def test_board_be_001_1_s2b_given_grid_when_mutate_cells_then_raises_type_error():
+    # GIVEN a Grid with mines at (0,0) and (2,2)
+    cells = [["*", ".", "."], [".", ".", "."], [".", ".", "*"]]
+    grid_a = Grid(3, 3, cells)
+
+    # WHEN an attempt is made to mutate a cell via grid_a.cells[0][0]
+    with pytest.raises(TypeError):
+        grid_a.cells[0][0] = "."  # type: ignore[index]
+
+    # THEN the original value is unchanged
+    assert grid_a.at(0, 0) == "*"
