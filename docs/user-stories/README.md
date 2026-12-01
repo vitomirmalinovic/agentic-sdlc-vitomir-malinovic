@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 3/10 approved · 1 drafted · Overall: 6/13 approved · 6/13 implemented
+CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 4/10 approved · 1 drafted · Overall: 7/13 approved · 7/13 implemented
 
-> CORE generation is complete. GAME-STORY-001, GAME-STORY-002, GAME-STORY-004 and GAME-STORY-005 are implemented. CLI-STORY-003 (command parsing) is drafted, awaiting approval; after approval it is the next story to implement.
+> CORE generation is complete. GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005 and CLI-STORY-003 are implemented. CLI-STORY-002 (rendering) is drafted, awaiting approval; after approval it is the next story to implement.
 
 ## Prioritized story list
 
@@ -29,8 +29,8 @@ CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 3/10 ap
 | 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ✅ implemented |
 | 7 | GAME-STORY-004 | Detect win when all safe cells are revealed | GAME | 9 | SUPPORTING | ✅ implemented |
 | 8 | GAME-STORY-005 | Detect loss when a mine is revealed | GAME | 9 | SUPPORTING | ✅ implemented |
-| 9 | CLI-STORY-002 | Render the game state to the terminal | CLI | 8 | SUPPORTING | ⬜ not started |
-| 10 | CLI-STORY-003 | Parse player commands into game actions | CLI | 8 | SUPPORTING | 🟡 drafted |
+| 9 | CLI-STORY-002 | Render the game state to the terminal | CLI | 8 | SUPPORTING | 🟡 drafted |
+| 10 | CLI-STORY-003 | Parse player commands into game actions | CLI | 8 | SUPPORTING | ✅ implemented |
 | 11 | GAME-STORY-003 | Flag and unflag suspected mines | GAME | 7 | SUPPORTING | ⬜ not started |
 | 12 | SCORE-STORY-002 | Degrade gracefully on a missing or malformed score file | SCORE | 6 | SUPPORTING | ⬜ not started |
 | 13 | SCORE-STORY-001 | Persist best clear times per difficulty to local JSON | SCORE | 5 | SUPPORTING | ⬜ not started |
