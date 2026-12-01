@@ -501,6 +501,44 @@ def test_game_be_002_1_s3_given_cascaded_state_when_rereval_then_noop_oob_raises
             assert initial.visibility_at(r, c) == "hidden"
 
 
+def test_game_be_002_2_s1_given_zero_region_when_cascade_then_frontier_stops():
+    # GIVEN the board with mines at (0,0) and (0,1);
+    # hints [["*","*","1"],["2","2","1"],["0","0","0"]], all cells hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN the frontier cell (1,2) (hint "1", neighbour of zero (2,2)) is revealed
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND the cascade stops at the frontier: (0,2), the safe non-frontier
+    # neighbour of (1,2), stays hidden
+    assert next_state.visibility_at(0, 2) == "hidden"
+
+    # AND the revealed set is exactly {(2,0),(2,1),(2,2),(1,0),(1,1),(1,2)} — 6 cells
+    revealed = {
+        (r, c)
+        for r in range(3)
+        for c in range(3)
+        if next_state.visibility_at(r, c) == "revealed"
+    }
+    assert revealed == {(2, 0), (2, 1), (2, 2), (1, 0), (1, 1), (1, 2)}
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
