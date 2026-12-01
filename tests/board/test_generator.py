@@ -173,11 +173,18 @@ def test_board_infra_001_3_s2_no_json_or_scores_file_written_by_board_context(
     assert after_scores == set()
 
 
-def test_board_infra_001_4_s1_generate_emits_one_debug_record_no_stdout(
+def test_board_infra_001_4_s1_generate_emits_no_log_records_no_stdout(
     caplog,
     capsys,
 ):
-    """BOARD-INFRA-001.4-S1: generate emits exactly one DEBUG record, no stdout."""
+    """BOARD-INFRA-001.4-S1: the domain does not log (§8.4).
+
+    The seed/dimensions DEBUG record required by this scenario is an
+    adapter concern emitted by the CLI at game start (§8.4: "the domain
+    does not log. ... Logging stays an adapter concern"). Until the CLI
+    layer exists (CLI-STORY-001/004), the domain-side assertion is that
+    BoardGenerator stays silent and writes nothing to stdout.
+    """
     import logging
 
     # GIVEN the minesweeper logger with DEBUG level enabled via caplog
@@ -187,18 +194,9 @@ def test_board_infra_001_4_s1_generate_emits_one_debug_record_no_stdout(
     rng = random.Random(42)
     BoardGenerator.generate(rows=3, cols=3, mines=2, rng=rng)
 
-    # THEN exactly one DEBUG record is emitted on the "minesweeper" logger,
-    # and it contains rows=3, cols=3, mines=2 (no seed; the rng carries it)
-    debug_records = [
-        r
-        for r in caplog.records
-        if r.name == "minesweeper" and r.levelno == logging.DEBUG
-    ]
-    assert len(debug_records) == 1
-    message = debug_records[0].getMessage()
-    assert "rows=3" in message
-    assert "cols=3" in message
-    assert "mines=2" in message
+    # THEN the domain emits 0 log records (§8.4: the domain does not log;
+    # the seed/dimensions DEBUG record is deferred to the CLI adapter)
+    assert caplog.records == []
 
     # THEN no board content is written to stdout (stdout is owned by the Renderer)
     captured = capsys.readouterr()

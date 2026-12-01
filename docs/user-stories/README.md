@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · SUPPORTING: 0/10 not started · Overall: 3/13 approved
+CORE: 3/3 approved (100% — complete) · SUPPORTING: 1/10 approved · Overall: 4/13 approved
 
-> CORE generation is complete. No further stories are generated in this pass; the ten SUPPORTING stories (CLI-001..004, GAME-002/003/004/005, SCORE-001/002) remain ⬜ not started.
+> CORE generation is complete. GAME-STORY-002 (flood-fill) is approved and implemented next after BOARD-STORY-002 and GAME-STORY-001; the remaining SUPPORTING stories are ⬜ not started.
 
 ## Prioritized story list
 
@@ -26,7 +26,7 @@ CORE: 3/3 approved (100% — complete) · SUPPORTING: 0/10 not started · Overal
 | 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ approved |
 | 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | ⬜ not started |
 | 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | ⬜ not started |
-| 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ⬜ not started |
+| 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ✅ approved |
 | 7 | GAME-STORY-004 | Detect win when all safe cells are revealed | GAME | 9 | SUPPORTING | ⬜ not started |
 | 8 | GAME-STORY-005 | Detect loss when a mine is revealed | GAME | 9 | SUPPORTING | ⬜ not started |
 | 9 | CLI-STORY-002 | Render the game state to the terminal | CLI | 8 | SUPPORTING | ⬜ not started |

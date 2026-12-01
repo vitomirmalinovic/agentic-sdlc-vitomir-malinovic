@@ -401,7 +401,7 @@ SO THAT the Board context's in-memory-only guarantee is enforced automatically o
 
 ---
 
-## BOARD-INFRA-001.4: Monitoring in Docker — DEBUG log to stderr visible in docker run output; non-zero exit on fatal error
+## BOARD-INFRA-001.4: Monitoring in Docker — domain stays silent (§8.4); non-zero exit on fatal error
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
@@ -411,24 +411,27 @@ SO THAT the Board context's in-memory-only guarantee is enforced automatically o
 - [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
-I WANT board generation to emit a DEBUG log record to stderr (visible in `docker run` output) and to surface invalid configurations cleanly
-SO THAT a containerised run is reproducible from its logs and a bad configuration never crashes the game
+I WANT board generation to stay completely silent — no log records at any level and nothing on stdout (the seed/dimensions DEBUG record is emitted by the CLI adapter, covered in CLI-STORY-001 / CLI-STORY-004) — and invalid configurations to surface cleanly
+SO THAT a containerised run is reproducible from the CLI adapter's logs (CLI-STORY-001/004) and a bad configuration never crashes the game
 
-### SCENARIO 1: DEBUG log of seed and dimensions appears in docker run stderr output
+### SCENARIO 1: Domain stays silent — no log records, nothing on stdout (§8.4)
+
+> Note: per architecture §8.4 the domain does not log; the seed/dimensions DEBUG record moves to the CLI adapter and is covered by CLI-STORY-001 / CLI-STORY-004 (see `test_board_infra_001_4_s1` in `tests/board/test_generator.py`).
 
 **Scenario ID**: BOARD-INFRA-001.4-S1
 
 **GIVEN**
 * The `kata-tests` image
-* A pytest test in `tests/board/test_generator.py` that captures log records at `DEBUG` level using `pytest`'s `caplog` fixture
+* A pytest test in `tests/board/test_generator.py` that captures log records at `DEBUG` level on the `minesweeper` logger using `pytest`'s `caplog` fixture, and captures stdout/stderr using `capsys`
 
 **WHEN**
-* `docker run --rm kata-tests` runs the test suite and the test calls `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` with `LOGLEVEL=DEBUG`
+* `docker run --rm kata-tests` runs the test suite and the test calls `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))` with the logger level set to `DEBUG`
 
 **THEN**
-* The captured log contains exactly one `DEBUG` record from the `minesweeper` logger with the text including `seed=42`, `rows=3`, `cols=3`, and `mines=2`
-* The `docker run` terminal output (which merges the container's stderr) shows that DEBUG record
-* No board content is written to stdout by the Board context (stdout is reserved for the rendered board, owned by CLI-STORY-002)
+* The domain emits 0 log records: `caplog.records == []` (§8.4 — the domain is silent; logging happens in adapters)
+* No board content is written to stdout: `capsys.readouterr().out == ""` (stdout is reserved for the rendered board, owned by CLI-STORY-002)
+* The container's stderr does not contain `rows=3`
+* The test passes and `docker run --rm kata-tests` exits with code `0`
 
 ### SCENARIO 2: Domain exception logged to stderr; fatal errors produce non-zero docker run exit code
 

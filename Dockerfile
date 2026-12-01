@@ -11,6 +11,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 2. Source and tests change most often, so they are copied last.
+COPY pyproject.toml .
+COPY .pre-commit-config.yaml .
+COPY .github/workflows/ci.yml .github/workflows/ci.yml
+COPY scripts/hooks/docker-test.sh scripts/hooks/docker-test.sh
 COPY minesweeper/ minesweeper/
 COPY tests/ tests/
 
