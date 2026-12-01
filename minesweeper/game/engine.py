@@ -7,7 +7,7 @@ from collections import deque
 
 from minesweeper.game.state import GameState
 
-__all__ = ["CellOutOfBoundsError", "GameEngine", "Reveal"]
+__all__ = ["CellOutOfBoundsError", "Flag", "GameEngine", "Reveal"]
 
 
 class CellOutOfBoundsError(Exception):
@@ -16,6 +16,14 @@ class CellOutOfBoundsError(Exception):
 
 class Reveal:
     """Action: reveal the cell at (row, col)."""
+
+    def __init__(self, row: int, col: int) -> None:
+        self.row = row
+        self.col = col
+
+
+class Flag:
+    """Action: toggle the flag on the cell at (row, col)."""
 
     def __init__(self, row: int, col: int) -> None:
         self.row = row
