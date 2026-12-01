@@ -1,0 +1,51 @@
+"""Tests for CLI-INFRA-002.1: Renderer — render the game state to text."""
+
+from minesweeper.board.grid import Grid
+from minesweeper.cli.renderer import Renderer
+from minesweeper.game.state import GameState
+
+
+def _midgame_state() -> GameState:
+    """The mid-game 3x3 state of CLI-STORY-002-S1."""
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[[".", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["0", "0", "0"], ["0", "1", "1"], ["0", "1", "*"]],
+    )
+    visibility = (
+        ("revealed", "revealed", "hidden"),
+        ("hidden", "hidden", "flagged"),
+        ("hidden", "hidden", "hidden"),
+    )
+    return GameState(board, hints, visibility, "playing")
+
+
+def test_cli_infra_002_1_s1_given_midgame_state_when_render_then_header_and_grid():
+    # GIVEN a 3x3 GameState, mine at (2,2), (0,0)/(0,1) revealed,
+    # (1,2) flagged, all other cells hidden, status "playing"
+    state = _midgame_state()
+
+    # WHEN Renderer.render(state) is called
+    text = Renderer.render(state)
+    lines = text.splitlines()
+
+    # THEN the header line reads exactly as specified
+    assert lines[0] == "Minesweeper 3x3 · 1 mine · status: playing"
+
+    # AND the grid rows read character by character
+    assert lines[1] == "00."
+    assert lines[2] == "..F"
+    assert lines[3] == "..."
+    assert len(lines) == 4
+
+
+def test_cli_infra_002_1_s1_given_renderer_module_when_import_then_importable():
+    # GIVEN the minesweeper.cli package with renderer.py present
+    # WHEN the module is imported (import at top of this file)
+    # THEN it is importable and exposes a pure render function
+    assert callable(Renderer.render)
