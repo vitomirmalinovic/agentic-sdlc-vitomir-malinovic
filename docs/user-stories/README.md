@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · 2/3 implemented · SUPPORTING: 1/10 approved · Overall: 4/13 approved · 2/13 implemented
+CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 1/10 approved · Overall: 4/13 approved · 3/13 implemented
 
-> CORE generation is complete. Next story to implement is GAME-STORY-001 (reveal a safe cell), then GAME-STORY-002 (flood-fill); the remaining SUPPORTING stories are ⬜ not started.
+> CORE generation is complete. GAME-STORY-001 is implemented. Next story to implement is GAME-STORY-002 (flood-fill); the remaining SUPPORTING stories are ⬜ not started.
 
 ## Prioritized story list
 
@@ -23,7 +23,7 @@ CORE: 3/3 approved (100% — complete) · 2/3 implemented · SUPPORTING: 1/10 ap
 |---|----------|-------|--------|-------|----------|--------|
 | 1 | BOARD-STORY-001 | Generate a deterministic board from an injected seed | BOARD | 11 | CORE | ✅ implemented |
 | 2 | BOARD-STORY-002 | Compute the hint field with 8-neighbour counts | BOARD | 11 | CORE | ✅ implemented |
-| 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ approved |
+| 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ implemented |
 | 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | ⬜ not started |
 | 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | ⬜ not started |
 | 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ✅ approved |
