@@ -323,6 +323,47 @@ def test_game_infra_002_1_s1_given_same_seed_when_flood_fill_then_identical_reve
     ), f"Mines must never be revealed: {revealed_b & mines_b}"
 
 
+def test_game_be_002_1_s1_given_zero_region_when_reveal_zero_then_full_cascade():
+    # GIVEN state = GameState.initial(board, hints) for a 3x3 board with
+    # mines at (0,0) and (0,1) and hints [["*","*","1"],["2","2","1"],["0","0","0"]],
+    # all cells hidden, status == "playing".
+    # The hint at (2,1) is "0".
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN the zero region {(2,0),(2,1),(2,2)} is fully revealed
+    assert next_state.visibility_at(2, 0) == "revealed"
+    assert next_state.visibility_at(2, 1) == "revealed"
+    assert next_state.visibility_at(2, 2) == "revealed"
+
+    # AND the frontier {(1,0),(1,1),(1,2)} is revealed
+    assert next_state.visibility_at(1, 0) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND the safe cell outside the region and frontier stays hidden
+    assert next_state.visibility_at(0, 2) == "hidden"
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+    # AND the original state is unchanged (immutable transition)
+    assert next_state != state
+    assert state.visibility_at(2, 1) == "hidden"
+
+
 def test_game_infra_002_1_s2_given_ci_and_hook_when_checked_then_docker_steps_present():
     # GIVEN the same kata-tests image, the pre-commit docker-test hook, and
     # .github/workflows/ci.yml  (GAME-INFRA-002.1-S2)
