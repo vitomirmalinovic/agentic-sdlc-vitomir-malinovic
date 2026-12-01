@@ -2,6 +2,9 @@
 
 import random
 
+import pytest
+
+from minesweeper.board.errors import InvalidBoardConfig
 from minesweeper.board.generator import BoardGenerator
 from minesweeper.board.grid import Grid
 from minesweeper.board.hints import HintComputer
@@ -115,3 +118,24 @@ def test_board_story_002_s2d_all_safe_2x2_counts_zero():
     # THEN every safe cell counts zero neighbouring mines
     assert hint.dimensions == (2, 2)
     assert hint == Grid(2, 2, [["0", "0"], ["0", "0"]])
+
+
+def test_board_story_002_s3_non_conforming_layout_raises_domain_error():
+    # GIVEN a 3x3 Grid built through the public constructor whose cells
+    # contain a value other than "*" or "."
+    # [["X",".","."], [".",".","."], [".",".","*"]]
+    layout = Grid(
+        3,
+        3,
+        [["X", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+
+    # WHEN HintComputer.compute is called on the non-conforming layout
+    # THEN InvalidBoardConfig is raised and no hint Grid is returned
+    with pytest.raises(InvalidBoardConfig) as excinfo:
+        HintComputer.compute(layout)
+
+    # THEN the message names the offending value and its position
+    message = str(excinfo.value)
+    assert "'X'" in message
+    assert "(0,0)" in message
