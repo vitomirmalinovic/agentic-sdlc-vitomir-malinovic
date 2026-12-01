@@ -935,3 +935,52 @@ def test_game_story_004_s2_given_cascade_when_reveal_zero_then_all_safe_won():
     # AND the original state.status == "playing" (input unchanged)
     assert state.status == "playing"
     assert state.visibility_at(0, 0) == "hidden"
+
+
+def test_game_story_004_s3a_given_flagged_safe_when_reveal_revealed_then_no_win():
+    # GIVEN the 2x2 GameState with mine at (0,0), hints [["*","1"],["1","1"]];
+    # (0,1) and (1,0) are "revealed"; (1,1) is "flagged"; status == "playing".
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "flagged")),
+        status="playing",
+    )
+    assert state.visibility_at(1, 1) == "flagged"
+
+    # WHEN GameEngine.apply(state, Reveal(0, 1)) — (0,1) is already "revealed"
+    next_state = GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN next.status == "playing" (the flagged (1,1) is not "revealed",
+    # so the win condition is not met)
+    assert next_state.status == "playing"
+
+    # AND next.visibility_at(1, 1) == "flagged" (unchanged)
+    assert next_state.visibility_at(1, 1) == "flagged"
+
+
+def test_game_story_004_s3b_given_flagged_safe_when_reveal_flag_then_won():
+    # GIVEN the same 2x2 GameState (mine at (0,0)); (1,1) is "flagged"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state_with_flag = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "flagged")),
+        status="playing",
+    )
+
+    # WHEN GameEngine.apply(state_with_flag, Reveal(1, 1)) on the flagged cell
+    next_state = GameEngine.apply(state_with_flag, Reveal(1, 1))
+
+    # THEN next2.visibility_at(1, 1) == "revealed" (reveal overrides the flag)
+    assert next_state.visibility_at(1, 1) == "revealed"
+
+    # AND next2.status == "won" (all three safe cells are now "revealed")
+    assert next_state.status == "won"
+
+    # AND the input state is unchanged
+    assert state_with_flag.visibility_at(1, 1) == "flagged"
+    assert state_with_flag.status == "playing"
