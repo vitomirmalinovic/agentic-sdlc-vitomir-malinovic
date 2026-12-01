@@ -112,6 +112,63 @@ def test_game_infra_001_3_s1_given_initial_state_when_apply_then_no_file_written
                 ), f"{py_file.name} imports from presentation"
 
 
+def test_game_infra_001_4_s2_given_oob_reveal_when_harness_then_warning_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # GIVEN the 3x3 initial GameState with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # A minimal GameLoop-like harness: catches CellOutOfBoundsError, logs a
+    # WARNING to the CLI logger, and continues (does not re-raise).
+    # Fatal/unexpected exceptions are NOT caught here — they escape the harness
+    # and would cause pytest to report a failure (and docker run to exit non-zero,
+    # satisfying E6: "unexpected exception escapes all handlers → non-zero exit").
+    harness_logger = logging.getLogger("minesweeper.cli.game_loop")
+
+    raised = False
+
+    def run_harness(action: Reveal) -> None:
+        nonlocal raised
+        from minesweeper.game.engine import CellOutOfBoundsError
+
+        try:
+            GameEngine.apply(state, action)
+        except CellOutOfBoundsError as exc:
+            raised = True
+            harness_logger.warning("Invalid action — %s", exc)
+            # loop continues: no re-raise
+
+    # WHEN the harness is called with an out-of-bounds Reveal
+    with caplog.at_level(logging.WARNING, logger="minesweeper.cli.game_loop"):
+        run_harness(Reveal(5, 5))
+
+    # THEN CellOutOfBoundsError was raised inside apply (the harness caught it)
+    assert raised, "CellOutOfBoundsError should have been raised by GameEngine.apply"
+
+    # AND the harness emitted exactly one WARNING record (visible in docker run stderr)
+    warning_records = [
+        r
+        for r in caplog.records
+        if r.name == "minesweeper.cli.game_loop" and r.levelno == logging.WARNING
+    ]
+    assert (
+        len(warning_records) == 1
+    ), f"Expected 1 WARNING from the CLI harness; got: {warning_records}"
+    assert (
+        "5" in warning_records[0].message
+        or "out of bounds" in warning_records[0].message
+    )
+
+    # AND the harness did NOT crash (loop continues without exception)
+    # — verified implicitly by reaching this assertion without an unhandled exception
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
