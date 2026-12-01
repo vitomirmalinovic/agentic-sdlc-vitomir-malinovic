@@ -562,3 +562,34 @@ def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_record
     assert (
         len(engine_records) == 0
     ), f"GameEngine must emit no log records; got: {engine_records}"
+
+
+def test_game_be_002_2_s2_given_mines_adj_frontier_when_cascade_then_mines_hidden():
+    # GIVEN the GameState with mines at (0,0) and (0,1);
+    # hints [["*","*","1"],["2","2","1"],["0","0","0"]], all cells hidden.
+    # The frontier cells (1,0) and (1,1) are direct neighbours of both mines.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN both mine cells stay hidden despite bordering the frontier
+    assert next_state.visibility_at(0, 0) == "hidden"
+    assert next_state.visibility_at(0, 1) == "hidden"
+
+    # AND status is still playing (no mine was revealed, so no loss)
+    assert next_state.status == "playing"
+
+    # AND mine cells keep their "*" hint (not overwritten by flood-fill)
+    assert next_state.hints.at(0, 0) == "*"
+    assert next_state.hints.at(0, 1) == "*"
