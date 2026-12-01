@@ -2,11 +2,10 @@
 
 import random as _random_module
 
+from minesweeper.board.errors import InvalidBoardConfig
 from minesweeper.board.grid import Grid
 
-
-class InvalidBoardConfig(Exception):  # noqa: N818
-    """Raised when the requested board configuration violates a domain invariant."""
+__all__: tuple[str, ...] = ("BoardGenerator", "InvalidBoardConfig")
 
 
 class BoardGenerator:

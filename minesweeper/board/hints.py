@@ -2,11 +2,14 @@
 
 from typing import Final
 
+from minesweeper.board.errors import InvalidBoardConfig
 from minesweeper.board.grid import Grid
 
 type HintField = Grid
 
 __all__: Final[tuple[str, ...]] = ("HintComputer", "HintField")
+
+_VALID_CELLS: Final[frozenset[str]] = frozenset({"*", "."})
 
 
 class HintComputer:
@@ -19,8 +22,20 @@ class HintComputer:
 
     @staticmethod
     def compute(layout: Grid) -> Grid:
-        """Return the hint field for ``layout`` (BOARD-STORY-002)."""
+        """Return the hint field for ``layout`` (BOARD-STORY-002).
+
+        Raises:
+            InvalidBoardConfig: If any cell is neither ``"*"`` nor ``"."``.
+        """
         rows, cols = layout.rows, layout.cols
+        for r in range(rows):
+            for c in range(cols):
+                value = layout.at(r, c)
+                if value not in _VALID_CELLS:
+                    raise InvalidBoardConfig(
+                        f"invalid cell value {value!r} at ({r},{c}): "
+                        'expected "*" or "."'
+                    )
         cells: list[list[str]] = []
         for r in range(rows):
             row: list[str] = []

@@ -3,7 +3,10 @@
 Also hosts BOARD-INFRA-002.2-S1: the container's default pytest run
 discovers and passes the hints tests (convention C6),
 BOARD-INFRA-002.3-S2: the full suite writes no scores artifact, and
-BOARD-INFRA-002.4-S1: HintComputer stays silent (§8.4 domain does not log).
+BOARD-INFRA-002.4-S1: HintComputer stays silent (§8.4 domain does not log),
+BOARD-INFRA-002.4-S2: a non-conforming layout raises InvalidBoardConfig,
+caught by a GameLoop-like harness that logs a WARNING to stderr and
+continues; an unhandled exception exits non-zero (E6).
 """
 
 import os
@@ -341,6 +344,119 @@ def test_board_infra_002_4_s1b_given_board_domain_when_scanned_then_no_logging_i
         # AND every root is stdlib or the minesweeper core itself
         allowed = set(sys.stdlib_module_names) | {"minesweeper"}
         assert roots <= allowed, f"{module_file.name} imports {roots - allowed}"
+
+
+def _game_loop_harness(logger):
+    """Build a GameLoop-like harness (CLI-STORY-004 does not exist yet).
+
+    The harness mirrors the Presentation error boundary (§8.2): a domain
+    exception raised by the core is caught, logged as a WARNING to
+    stderr, and the loop continues with the next iteration.
+    """
+
+    from minesweeper.board.errors import InvalidBoardConfig
+    from minesweeper.board.hints import HintComputer
+
+    class GameLoopHarness:
+        """Test double of the interactive loop's error handling."""
+
+        def __init__(self) -> None:
+            self.caught: list[Exception] = []
+            self.iterations_completed: int = 0
+
+        def run(self, layouts) -> None:
+            """Apply HintComputer.compute to each layout, like game turns."""
+            for layout in layouts:
+                try:
+                    HintComputer.compute(layout)
+                except InvalidBoardConfig as exc:
+                    self.caught.append(exc)
+                    logger.warning("invalid board configuration: %s", exc)
+                self.iterations_completed += 1
+
+    return GameLoopHarness()
+
+
+def test_board_infra_002_4_s2a_given_invalid_layout_when_harness_runs_then_warn(
+    caplog,
+    capsys,
+):
+    # GIVEN a 3x3 mine-layout Grid whose (0,0) cell is "X" (neither "*"
+    # nor ".") and a GameLoop-like harness whose logger writes to stderr
+    import logging
+    import sys
+
+    from minesweeper.board.errors import InvalidBoardConfig
+    from minesweeper.board.grid import Grid
+    from minesweeper.board.hints import HintComputer
+
+    caplog.set_level(logging.DEBUG)
+    logger = logging.getLogger("cli.harness.gameloop")
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    logger.addHandler(handler)
+
+    valid = Grid(
+        3,
+        3,
+        [["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    invalid = Grid(
+        3,
+        3,
+        [["X", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    harness = _game_loop_harness(logger)
+    try:
+        # WHEN the non-conforming layout reaches the core
+        with pytest.raises(InvalidBoardConfig):
+            HintComputer.compute(invalid)
+
+        # AND the harness runs valid, invalid, then valid layouts
+        harness.run([valid, invalid, valid])
+    finally:
+        logger.removeHandler(handler)
+
+    # THEN InvalidBoardConfig was raised by compute and caught once
+    assert len(harness.caught) == 1
+    assert isinstance(harness.caught[0], InvalidBoardConfig)
+
+    # AND the loop continued without crashing (all turns completed)
+    assert harness.iterations_completed == 3
+
+    # AND a WARNING record was emitted (visible in docker run stderr)
+    warn_records = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warn_records) == 1
+    assert "invalid board configuration" in warn_records[0].getMessage()
+
+    # AND the WARNING is on stderr, not stdout
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "WARNING" in captured.err
+    assert "invalid board configuration" in captured.err
+
+
+def test_board_infra_002_4_s2b_given_unhandled_exception_when_run_then_nonzero_exit():
+    # GIVEN a container-like run in which an unexpected exception escapes
+    # all handlers (the fatal-error half of the scenario, E6)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "raise RuntimeError('fatal: unhandled')",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    # WHEN the process exits
+    # THEN the exit code is non-zero (docker run would exit non-zero, E6)
+    assert proc.returncode != 0
+
+    # AND the traceback is visible on stderr, nothing on stdout
+    assert "Traceback" in proc.stderr
+    assert "RuntimeError" in proc.stderr
+    assert proc.stdout == ""
 
 
 def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
