@@ -3,6 +3,8 @@
 Behavior is added test-first by the GAME-BE-001.2 / GAME-BE-002 scenarios.
 """
 
+from collections import deque
+
 from minesweeper.game.state import GameState
 
 __all__ = ["CellOutOfBoundsError", "GameEngine", "Reveal"]
@@ -30,8 +32,12 @@ class GameEngine:
     def apply(state: GameState, action: Reveal) -> GameState:
         """Return the next GameState after applying *action*.
 
+        When the target cell has hint ``"0"``, a BFS flood-fill cascades
+        through the connected zero region and also reveals the non-zero,
+        non-mine frontier cells.  Mines are never revealed by flood-fill.
+
         Raises:
-            CellOutOfBounds: If the action targets a cell outside the board.
+            CellOutOfBoundsError: If the action targets a cell outside the board.
         """
         rows, cols = state.dimensions
         r, c = action.row, action.col
@@ -45,13 +51,52 @@ class GameEngine:
         if state.visibility_at(r, c) == "revealed":
             return state
 
-        # Build new visibility with the target cell revealed.
-        new_vis: tuple[tuple[str, ...], ...] = tuple(
-            tuple(
-                "revealed" if (row == r and col == c) else state.visibility_at(row, col)
-                for col in range(cols)
-            )
+        # Build a mutable copy of the visibility grid.
+        vis: list[list[str]] = [
+            [state.visibility_at(row, col) for col in range(cols)]
             for row in range(rows)
-        )
+        ]
 
+        hint = state.hints.at(r, c)
+
+        if hint != "0":
+            # Simple single-cell reveal (non-zero hint or mine — handled here
+            # for completeness; mine reveal is GAME-STORY-005).
+            vis[r][c] = "revealed"
+        else:
+            # BFS flood-fill: reveal the connected zero region and its frontier.
+            visited: set[tuple[int, int]] = set()
+            queue: deque[tuple[int, int]] = deque()
+            queue.append((r, c))
+            visited.add((r, c))
+
+            while queue:
+                cr, cc = queue.popleft()
+                cell_hint = state.hints.at(cr, cc)
+
+                # Never reveal a mine cell.
+                if state.board.at(cr, cc) == "*":
+                    continue
+
+                vis[cr][cc] = "revealed"
+
+                # Only expand neighbours from zero cells.
+                if cell_hint != "0":
+                    continue
+
+                for dr in (-1, 0, 1):
+                    for dc in (-1, 0, 1):
+                        if dr == 0 and dc == 0:
+                            continue
+                        nr, nc = cr + dr, cc + dc
+                        if (
+                            0 <= nr < rows
+                            and 0 <= nc < cols
+                            and (nr, nc) not in visited
+                            and vis[nr][nc] != "revealed"
+                        ):
+                            visited.add((nr, nc))
+                            queue.append((nr, nc))
+
+        new_vis: tuple[tuple[str, ...], ...] = tuple(tuple(row) for row in vis)
         return state.with_visibility(new_vis)

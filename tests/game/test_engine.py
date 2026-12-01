@@ -258,6 +258,287 @@ def test_game_be_001_2_s3_given_oob_cell_when_reveal_then_domain_exception_raise
             ), f"state must be unchanged at ({r},{c})"
 
 
+def test_game_infra_002_1_s1_given_same_seed_when_flood_fill_then_identical_revealed():
+    # GIVEN the kata-tests image and a test that builds a 3x3 board twice
+    # from random.Random(42), computes hints, constructs GameState.initial,
+    # finds a zero-hint safe cell, and applies Reveal to both runs.
+    import random
+
+    from minesweeper.board.generator import BoardGenerator
+
+    def one_run() -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+        """Return (revealed_coords, mine_coords) for a single seeded run."""
+        board = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))
+        hints = HintComputer.compute(board)
+        state = GameState.initial(board=board, hints=hints)
+        rows, cols = state.dimensions
+
+        # Find a zero-hint safe cell to trigger flood-fill.
+        zero_cell: tuple[int, int] | None = None
+        for r in range(rows):
+            for c in range(cols):
+                if hints.at(r, c) == "0":
+                    zero_cell = (r, c)
+                    break
+            if zero_cell is not None:
+                break
+
+        assert zero_cell is not None, "Seed 42 must produce at least one zero-hint cell"
+
+        next_state = GameEngine.apply(state, Reveal(zero_cell[0], zero_cell[1]))
+
+        revealed = {
+            (r, c)
+            for r in range(rows)
+            for c in range(cols)
+            if next_state.visibility_at(r, c) == "revealed"
+        }
+        mine_coords = {
+            (r, c) for r in range(rows) for c in range(cols) if board.at(r, c) == "*"
+        }
+        return revealed, mine_coords
+
+    # WHEN each run uses a fresh random.Random(42) — same seed
+    revealed_a, mines_a = one_run()
+    revealed_b, mines_b = one_run()
+
+    # THEN the two revealed sets are identical (same seed → same board → same cascade)
+    assert (
+        revealed_a == revealed_b
+    ), f"Flood-fill must be deterministic: run A={revealed_a} != run B={revealed_b}"
+
+    # AND the cascade reveals more than just the clicked cell (flood-fill ran):
+    # seed 42 → mines at (0,0),(0,1); bottom row zeros + frontier row 1 revealed
+    assert len(revealed_a) > 1, (
+        "Revealing a zero-hint cell must cascade to neighbours (flood-fill required); "
+        f"only {revealed_a} revealed"
+    )
+
+    # AND no mine coordinate appears in either revealed set
+    assert revealed_a.isdisjoint(
+        mines_a
+    ), f"Mines must never be revealed: {revealed_a & mines_a}"
+    assert revealed_b.isdisjoint(
+        mines_b
+    ), f"Mines must never be revealed: {revealed_b & mines_b}"
+
+
+def test_game_be_002_1_s1_given_zero_region_when_reveal_zero_then_full_cascade():
+    # GIVEN state = GameState.initial(board, hints) for a 3x3 board with
+    # mines at (0,0) and (0,1) and hints [["*","*","1"],["2","2","1"],["0","0","0"]],
+    # all cells hidden, status == "playing".
+    # The hint at (2,1) is "0".
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN the zero region {(2,0),(2,1),(2,2)} is fully revealed
+    assert next_state.visibility_at(2, 0) == "revealed"
+    assert next_state.visibility_at(2, 1) == "revealed"
+    assert next_state.visibility_at(2, 2) == "revealed"
+
+    # AND the frontier {(1,0),(1,1),(1,2)} is revealed
+    assert next_state.visibility_at(1, 0) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND the safe cell outside the region and frontier stays hidden
+    assert next_state.visibility_at(0, 2) == "hidden"
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+    # AND the original state is unchanged (immutable transition)
+    assert next_state != state
+    assert state.visibility_at(2, 1) == "hidden"
+
+
+def test_game_infra_002_1_s2_given_ci_and_hook_when_checked_then_docker_steps_present():
+    # GIVEN the same kata-tests image, the pre-commit docker-test hook, and
+    # .github/workflows/ci.yml  (GAME-INFRA-002.1-S2)
+
+    repo_root = Path(__file__).parent.parent.parent
+
+    # WHEN we inspect tests/game/test_engine.py
+    engine_test_file = repo_root / "tests" / "game" / "test_engine.py"
+    source = engine_test_file.read_text()
+    tree = ast.parse(source, filename=str(engine_test_file))
+    func_names = [
+        node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+    ]
+
+    # THEN the flood-fill determinism test (GAME-INFRA-002.1-S1) is present
+    # (confirms the test suite carries the determinism test that CI will run)
+    determinism_tests = [n for n in func_names if "infra_002_1" in n]
+    assert determinism_tests, (
+        "tests/game/test_engine.py must contain at least one test with "
+        "'infra_002_1' in its name (the flood-fill determinism test, "
+        "GAME-INFRA-002.1-S1); found functions: "
+        + str([n for n in func_names if n.startswith("test_")])
+    )
+
+    # WHEN we inspect .github/workflows/ci.yml
+    ci_yml = repo_root / ".github" / "workflows" / "ci.yml"
+    ci_text = ci_yml.read_text()
+
+    # THEN the CI workflow contains a step that runs docker run --rm kata-tests
+    # (confirms the flood-fill determinism test will run in GitHub Actions)
+    assert "docker run --rm kata-tests" in ci_text, (
+        ".github/workflows/ci.yml must contain 'docker run --rm kata-tests' "
+        "so the flood-fill determinism test is executed in CI"
+    )
+
+    # WHEN we inspect the pre-commit docker-test hook
+    hook_script = repo_root / "scripts" / "hooks" / "docker-test.sh"
+    hook_text = hook_script.read_text()
+
+    # THEN the hook runs docker build and docker run
+    # (confirms the determinism test fires on commits touching engine.py)
+    assert "docker build" in hook_text, (
+        "scripts/hooks/docker-test.sh must contain 'docker build' "
+        "to rebuild the image before running tests"
+    )
+    assert "docker run --rm kata-tests" in hook_text, (
+        "scripts/hooks/docker-test.sh must contain 'docker run --rm kata-tests' "
+        "so the flood-fill determinism test fires in the pre-commit hook"
+    )
+
+
+def test_game_be_002_1_s2_given_isolated_zero_when_reveal_then_self_and_frontier_only():
+    # GIVEN the 3x3 GameState with mines at (0,0) and (2,2) and
+    # hints [["*","1","0"],["1","2","1"],["0","1","*"]], all cells hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 2))
+    # hint of (0,2) is "0"; its safe neighbours are (0,1)="1", (1,1)="2", (1,2)="1"
+    next_state = GameEngine.apply(state, Reveal(0, 2))
+
+    # THEN exactly four cells are revealed: (0,2), (0,1), (1,1), (1,2)
+    assert next_state.visibility_at(0, 2) == "revealed"
+    assert next_state.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND all other six cells (including (1,0),(2,0),(2,1),(2,2)) remain hidden
+    hidden_cells = [(1, 0), (2, 0), (2, 1), (2, 2), (0, 0)]
+    for r, c in hidden_cells:
+        assert (
+            next_state.visibility_at(r, c) == "hidden"
+        ), f"cell ({r},{c}) should remain hidden"
+
+    # AND the hints are accessible on the returned state
+    assert next_state.hints.at(0, 2) == "0"
+    assert next_state.hints.at(1, 1) == "2"
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+
+def test_game_be_002_1_s3_given_cascaded_state_when_rereval_then_noop_oob_raises():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(2, 1)) on the SCENARIO 1 board
+    # (mines at (0,0) and (0,1)); hints [["*","*","1"],["2","2","1"],["0","0","0"]];
+    # 6 cells already revealed by the cascade.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(2, 1))
+    # Confirm the cascade ran: 6 cells revealed
+    revealed_count = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if state1.visibility_at(r, c) == "revealed"
+    )
+    assert revealed_count == 6
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(2, 1)) (zero cell already revealed)
+    state2 = GameEngine.apply(state1, Reveal(2, 1))
+
+    # THEN state2 == state1 (no re-processing; idempotent, no exception raised)
+    assert state2 == state1
+
+    # AND the same holds for a frontier cell: re-revealing (1, 1) is also a no-op
+    state3 = GameEngine.apply(state1, Reveal(1, 1))
+    assert state3 == state1
+
+    # WHEN GameEngine.apply(initial, Reveal(5, 5)) is called (out of bounds)
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(initial, Reveal(5, 5))
+
+    # THEN the original state is unchanged
+    assert initial.status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert initial.visibility_at(r, c) == "hidden"
+
+
+def test_game_be_002_2_s1_given_zero_region_when_cascade_then_frontier_stops():
+    # GIVEN the board with mines at (0,0) and (0,1);
+    # hints [["*","*","1"],["2","2","1"],["0","0","0"]], all cells hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN the frontier cell (1,2) (hint "1", neighbour of zero (2,2)) is revealed
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND the cascade stops at the frontier: (0,2), the safe non-frontier
+    # neighbour of (1,2), stays hidden
+    assert next_state.visibility_at(0, 2) == "hidden"
+
+    # AND the revealed set is exactly {(2,0),(2,1),(2,2),(1,0),(1,1),(1,2)} — 6 cells
+    revealed = {
+        (r, c)
+        for r in range(3)
+        for c in range(3)
+        if next_state.visibility_at(r, c) == "revealed"
+    }
+    assert revealed == {(2, 0), (2, 1), (2, 2), (1, 0), (1, 1), (1, 2)}
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -281,3 +562,87 @@ def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_record
     assert (
         len(engine_records) == 0
     ), f"GameEngine must emit no log records; got: {engine_records}"
+
+
+def test_game_be_002_2_s2_given_mines_adj_frontier_when_cascade_then_mines_hidden():
+    # GIVEN the GameState with mines at (0,0) and (0,1);
+    # hints [["*","*","1"],["2","2","1"],["0","0","0"]], all cells hidden.
+    # The frontier cells (1,0) and (1,1) are direct neighbours of both mines.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(2, 1))
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN both mine cells stay hidden despite bordering the frontier
+    assert next_state.visibility_at(0, 0) == "hidden"
+    assert next_state.visibility_at(0, 1) == "hidden"
+
+    # AND status is still playing (no mine was revealed, so no loss)
+    assert next_state.status == "playing"
+
+    # AND mine cells keep their "*" hint (not overwritten by flood-fill)
+    assert next_state.hints.at(0, 0) == "*"
+    assert next_state.hints.at(0, 1) == "*"
+
+
+def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reprocess():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(0, 2)) on the GAME-STORY-001
+    # board (mines at (0,0) and (2,2);
+    # hints [["*","1","0"],["1","2","1"],["0","1","*"]]).
+    # Cells (0,2), (0,1), (1,1), (1,2) are revealed; (1,0), (2,0), (2,1) are hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
+    )
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(0, 2))
+    assert state1.visibility_at(0, 2) == "revealed"
+    assert state1.visibility_at(0, 1) == "revealed"
+    assert state1.visibility_at(1, 1) == "revealed"
+    assert state1.visibility_at(1, 2) == "revealed"
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(2, 0))
+    # cell (2,0) has hint "0"; its zero region is {(2,0)} and its frontier is
+    # {(1,0), (1,1), (2,1)}, of which (1,1) is already revealed.
+    state2 = GameEngine.apply(state1, Reveal(2, 0))
+
+    # THEN the new cascade reveals the remaining region and frontier cells
+    assert state2.visibility_at(2, 0) == "revealed"
+    assert state2.visibility_at(1, 0) == "revealed"
+    assert state2.visibility_at(2, 1) == "revealed"
+
+    # AND the already-revealed (1,1) is still revealed (not duplicated or reset)
+    assert state2.visibility_at(1, 1) == "revealed"
+
+    # AND the total revealed count is 7 (all safe cells in a 3x3 board with 2 mines)
+    total_revealed = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if state2.visibility_at(r, c) == "revealed"
+    )
+    assert (
+        total_revealed == 7
+    ), f"Expected 7 revealed cells (all safe); got {total_revealed}"
+
+    # AND status stays "playing" (win detection is GAME-STORY-004)
+    assert state2.status == "playing"
+
+    # AND state1 is unchanged (immutable transition; no exception raised)
+    assert state1.visibility_at(2, 0) == "hidden"
