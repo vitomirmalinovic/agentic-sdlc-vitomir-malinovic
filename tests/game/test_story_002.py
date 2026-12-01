@@ -1,0 +1,63 @@
+"""Tests for GAME-STORY-002: GameEngine — flood-fill cascade when revealing a zero."""
+
+from minesweeper.board.grid import Grid
+from minesweeper.game.engine import GameEngine, Reveal
+from minesweeper.game.state import GameState
+
+
+def test_game_story_002_s1_given_zero_region_when_reveal_then_cascade_and_frontier():
+    # GIVEN an initial GameState for a 3x3 board with mines at (0,0) and (0,1)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    # AND the hint Grid is [["*","*","1"], ["2","2","1"], ["0","0","0"]]
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # AND every cell is hidden and status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert state.visibility_at(r, c) == "hidden"
+    assert state.status == "playing"
+
+    # WHEN GameEngine.apply(state, Reveal(2, 1)) is called
+    next_state = GameEngine.apply(state, Reveal(2, 1))
+
+    # THEN the connected zero region is fully revealed
+    assert next_state.visibility_at(2, 0) == "revealed"
+    assert next_state.visibility_at(2, 1) == "revealed"
+    assert next_state.visibility_at(2, 2) == "revealed"
+
+    # AND the frontier cells are revealed
+    assert next_state.visibility_at(1, 0) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND six cells are revealed in total; hint at (1,1) is available
+    revealed_count = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if next_state.visibility_at(r, c) == "revealed"
+    )
+    assert revealed_count == 6
+    assert next_state.hints.at(1, 1) == "2"
+
+    # AND the safe cell (0,2) is not adjacent to the zero region, stays hidden
+    assert next_state.visibility_at(0, 2) == "hidden"
+
+    # AND the mine cells stay hidden
+    assert next_state.visibility_at(0, 0) == "hidden"
+    assert next_state.visibility_at(0, 1) == "hidden"
+
+    # AND status is still "playing" (win detection is GAME-STORY-004)
+    assert next_state.status == "playing"
+
+    # AND the original state is unchanged (immutability)
+    assert state.visibility_at(2, 1) == "hidden"
