@@ -593,3 +593,56 @@ def test_game_be_002_2_s2_given_mines_adj_frontier_when_cascade_then_mines_hidde
     # AND mine cells keep their "*" hint (not overwritten by flood-fill)
     assert next_state.hints.at(0, 0) == "*"
     assert next_state.hints.at(0, 1) == "*"
+
+
+def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reprocess():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(0, 2)) on the GAME-STORY-001
+    # board (mines at (0,0) and (2,2);
+    # hints [["*","1","0"],["1","2","1"],["0","1","*"]]).
+    # Cells (0,2), (0,1), (1,1), (1,2) are revealed; (1,0), (2,0), (2,1) are hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
+    )
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(0, 2))
+    assert state1.visibility_at(0, 2) == "revealed"
+    assert state1.visibility_at(0, 1) == "revealed"
+    assert state1.visibility_at(1, 1) == "revealed"
+    assert state1.visibility_at(1, 2) == "revealed"
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(2, 0))
+    # cell (2,0) has hint "0"; its zero region is {(2,0)} and its frontier is
+    # {(1,0), (1,1), (2,1)}, of which (1,1) is already revealed.
+    state2 = GameEngine.apply(state1, Reveal(2, 0))
+
+    # THEN the new cascade reveals the remaining region and frontier cells
+    assert state2.visibility_at(2, 0) == "revealed"
+    assert state2.visibility_at(1, 0) == "revealed"
+    assert state2.visibility_at(2, 1) == "revealed"
+
+    # AND the already-revealed (1,1) is still revealed (not duplicated or reset)
+    assert state2.visibility_at(1, 1) == "revealed"
+
+    # AND the total revealed count is 7 (all safe cells in a 3x3 board with 2 mines)
+    total_revealed = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if state2.visibility_at(r, c) == "revealed"
+    )
+    assert (
+        total_revealed == 7
+    ), f"Expected 7 revealed cells (all safe); got {total_revealed}"
+
+    # AND status stays "playing" (win detection is GAME-STORY-004)
+    assert state2.status == "playing"
+
+    # AND state1 is unchanged (immutable transition; no exception raised)
+    assert state1.visibility_at(2, 0) == "hidden"
