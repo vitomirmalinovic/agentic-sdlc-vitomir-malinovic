@@ -1012,3 +1012,45 @@ def test_game_infra_005_1_s1_given_hidden_mine_when_reveal_mine_then_lost():
     # AND the original state is unchanged
     assert state.visibility_at(0, 0) == "hidden"
     assert state.status == "playing"
+
+
+def test_game_be_005_1_s1_given_mine_target_when_reveal_then_lost_no_cascade(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GIVEN a 2x2 GameState: mine at (0,0), hints [["*","1"],["1","1"]];
+    # (0,1) is "revealed"; (1,0) and (1,1) are "hidden"; status == "playing"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+    monkeypatch.chdir(tmp_path)
+    before = set(tmp_path.iterdir())
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 0)) — the mine cell
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN next.visibility_at(0, 0) == "revealed" (the mine cell itself)
+    assert next_state.visibility_at(0, 0) == "revealed"
+
+    # AND next.status == "lost"
+    assert next_state.status == "lost"
+
+    # AND next.visibility_at(1, 0) == "hidden" and (1, 1) == "hidden"
+    # (no safe-cell cascade on loss)
+    assert next_state.visibility_at(1, 0) == "hidden"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+    # AND the already-revealed (0,1) is unchanged by the loss
+    assert next_state.visibility_at(0, 1) == "revealed"
+
+    # AND state.status == "playing" (the input state is not mutated)
+    assert state.status == "playing"
+    assert state.visibility_at(0, 0) == "hidden"
+
+    # AND GameEngine.apply performs no I/O, writes no file, uses no
+    # randomness (the transition is a pure function of state and action)
+    assert set(tmp_path.iterdir()) == before
