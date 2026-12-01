@@ -732,3 +732,31 @@ def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reproc
 
     # AND state1 is unchanged (immutable transition; no exception raised)
     assert state1.visibility_at(2, 0) == "hidden"
+
+
+def test_game_be_004_1_s2_given_all_hidden_when_reveal_one_safe_then_playing():
+    # GIVEN the same 2x2 GameState: mine at (0,0), hints
+    # [["*","1"],["1","1"]]; all cells "hidden"; status == "playing".
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "hidden"), ("hidden", "hidden")),
+        status="playing",
+    )
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 1))
+    # (reveals one of three safe cells)
+    next_state = GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN next.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(0, 1) == "revealed"
+
+    # AND next.status == "playing" (two safe cells — (1,0) and (1,1) —
+    # are still "hidden", so the win condition is not met)
+    assert next_state.status == "playing"
+
+    # AND state.status == "playing" (the input state is unchanged)
+    assert state.status == "playing"
+    assert state.visibility_at(0, 1) == "hidden"
