@@ -208,3 +208,192 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 - [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the parser's new tests are discovered automatically by the existing `tests/` collection. CLI-STORY-003 adds only one new source file (`minesweeper/cli/parser.py`) and one mirrored test file (`tests/cli/test_parser.py`), both already covered by CLI-INFRA-003.1 above. The parser holds no data store (it is a pure text → Action function with in-memory values only, and the GameLoop command cycle itself belongs to CLI-STORY-004) and no logging (the domain stays silent per chapter 8.4; parse errors are returned as `CommandParseError` values and reported by the GameLoop of CLI-STORY-004, not logged by the parser), so no new INFRA work beyond CLI-INFRA-003.1 is required for CLI-STORY-003.
+
+---
+
+# CLI-STORY-002: Render the game state to the terminal
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F1–F7 terminal surface](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — the updated state is rendered after a reveal](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.4 Scenario 3 — the mine is shown when the game is lost](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [06 §6.5 Scenario 4 — the full board is shown when the game is won](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [12 §12.2 Code/Model Terms — Renderer, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT to see the current board and status as text in my terminal
+SO THAT I can decide my next move
+
+`Renderer` (new module `minesweeper/cli/renderer.py`) is a pure `GameState` → text function:
+`render(state)` returns a string (or list of lines) and never prints. It reads only the
+`GameState` — board, hints, per-cell visibility, status — and maps each cell to one
+character: hidden `.`, flagged `F`, revealed safe cell its hint digit, revealed mine `*`.
+It may prepend one header line in the style `Minesweeper 3x3 · 2 mines · status: playing`
+(dimensions, mine count, status). No curses, no ANSI escapes (ADR-007).
+
+### SCENARIO 1: Mid-game 3x3 state renders as three text rows plus a header
+
+**Scenario ID**: CLI-STORY-002-S1
+
+**GIVEN**
+* A 3x3 `GameState` with the single mine at `(2, 2)`, hint field `[["0","0","0"],["0","1","1"],["0","1","*"]]`, 1 mine in total
+* Visibility: `(0, 0)` and `(0, 1)` revealed (via cascade), `(1, 2)` flagged, every other cell hidden
+* Status `"playing"`
+
+**WHEN**
+* `Renderer.render(state)` is called
+
+**THEN**
+* The output contains a header line reading exactly `Minesweeper 3x3 · 1 mine · status: playing`
+* The grid rows read, character by character:
+  * Row 0: `"00."` — `(0, 0)` and `(0, 1)` are revealed zero-hint cells and show the digit `0`; `(0, 2)` is hidden and shows `.`
+  * Row 1: `"..F"` — `(1, 0)` and `(1, 1)` are hidden and show `.`; `(1, 2)` is flagged and shows `F`
+  * Row 2: `"..."` — all three cells of row 2 are hidden and show `.`
+* The rendered grid has exactly 3 grid lines, each of length exactly 3
+
+### SCENARIO 2: Lost and won states render the mine and the full hint digits
+
+**Scenario ID**: CLI-STORY-002-S2
+
+**GIVEN**
+* A lost 2x2 `GameState`: mine at `(0, 0)` (revealed), hint `1` on each of the three safe cells, the safe cells hidden, status `"lost"`
+* A won 2x2 `GameState`: mine at `(0, 1)` (still hidden), all three safe cells revealed with hint `1`, status `"won"`
+
+**WHEN**
+* `Renderer.render(lost_state)` and then `Renderer.render(won_state)` are called
+
+**THEN**
+* `render(lost_state)` grid reads exactly `["*.", ".."]` — the revealed mine at `(0, 0)` shows `*`, all hidden safe cells show `.`
+* `render(lost_state)` header shows `status: lost`
+* `render(won_state)` grid reads exactly `["1.", "11"]` — every revealed safe cell shows its hint digit `1`, the hidden mine shows `.`
+* `render(won_state)` header shows `status: won`
+
+---
+
+## CLI-BE-002.1: Renderer.render — visibility mapping
+
+**Parent**: CLI-STORY-002
+**Component**: Renderer (`cli/renderer.py`)
+**Architecture References**:
+- [05 §5.4 Presentation context — Renderer](../../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — render after a reveal](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [12 §12.2 Code/Model Terms — Renderer, GameState, Visibility](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `Renderer.render(state)` to map each visibility value to exactly one character (`hidden → "."`, `flagged → "F"`, revealed safe → hint digit, revealed mine → `"*"`) as a pure function
+SO THAT rendering is deterministic, side-effect free, and unit-testable in isolation
+
+### SCENARIO 1: Each visibility value maps to its exact character
+
+**Scenario ID**: CLI-BE-002.1-S1
+
+**GIVEN**
+* `render` is imported from `minesweeper.cli.renderer` (it reads only `GameState` and the standard library)
+
+**WHEN**
+* A 2x2 `GameState` is built with: cell `(0, 0)` hidden, `(0, 1)` flagged, `(1, 0)` revealed safe with hint `1`, `(1, 1)` a revealed mine, status `"lost"`
+
+**THEN**
+* `render(state)` produces a grid whose characters are exactly `(0, 0) = "."`, `(0, 1) = "F"`, `(1, 0) = "1"`, `(1, 1) = "*"`
+* The first grid line reads `".F"` and the second reads `"1*"` (2 characters per line)
+
+### SCENARIO 2: Purity and completeness — same state, same string; no I/O; every cell exactly once
+
+**Scenario ID**: CLI-BE-002.1-S2
+
+**GIVEN**
+* Two independently constructed but equal 3x3 `GameState` values (same board, hints, visibility, status) in the mid-game configuration of CLI-STORY-002-S1
+
+**WHEN**
+* `render(state_a)` and `render(state_b)` are called, with `capsys` (stdout/stderr) and `tmp_path` (filesystem) under pytest
+
+**THEN**
+* The two returned strings are exactly equal (`render(state_a) == render(state_b)`)
+* Nothing is captured on stdout or stderr (`capsys.readouterr().out == ""` and `.err == ""`)
+* No file is created under `tmp_path` (`list(tmp_path.iterdir()) == []`)
+* The grid part has exactly 3 lines (one per row) and each line has exactly 3 characters (one per column) — every cell appears exactly once
+
+---
+
+## CLI-FE-002.1: Front-end — print the rendered board
+
+**Parent**: CLI-STORY-002
+**Component**: Renderer (printing helper)
+**Architecture References**:
+- [05 §5.4 Presentation context — Renderer, GameLoop](../../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.3 Scenario 2 — the board is shown to the player after each move](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+
+AS A Player
+I WANT the rendered board to be printed to my terminal by a front-end helper
+SO THAT I see the game on stdout while `render` itself stays pure and testable
+
+### SCENARIO 1: print_board writes exactly the rendered text to the given stream
+
+**Scenario ID**: CLI-FE-002.1-S1
+
+**GIVEN**
+* A helper `print_board(state, out=sys.stdout)` in `minesweeper/cli/renderer.py` that calls `render(state)` and writes the result to `out` (followed by a newline if `render` does not end with one)
+
+**WHEN**
+* `print_board(state, out=io.StringIO())` is called with the mid-game 3x3 state of CLI-STORY-002-S1, and separately `print_board(state)` is called with pytest's `capsys` active
+
+**THEN**
+* The `io.StringIO` capture equals `render(state)` exactly (same characters, same order)
+* With the default stream, `capsys.readouterr().out` equals `render(state)` (plus the trailing newline, if any)
+* Nothing else is printed — no extra blank lines, prompts, or status text beyond the header and grid
+
+---
+
+## CLI-INFRA-002.1: Docker build — renderer module and its tests are present in the image
+
+**Parent**: CLI-STORY-002
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+
+AS A Developer
+I WANT `docker build -t kata-tests .` to succeed with the new renderer module and its mirrored test file present in the image
+SO THAT the Docker image is a reproducible, self-contained test environment for the renderer
+
+### SCENARIO 1: Docker build succeeds and renderer files are present in the image
+
+**Scenario ID**: CLI-INFRA-002.1-S1
+
+**GIVEN**
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/cli/renderer.py` exists (the Renderer)
+* `tests/cli/test_renderer.py` exists and mirrors `minesweeper/cli/renderer.py` (convention C6)
+
+**WHEN**
+* `docker build -t kata-tests .` is run from the repo root
+
+**THEN**
+* The build exits with code `0`
+* `minesweeper/cli/renderer.py` is present inside the image at the expected path
+* `tests/cli/test_renderer.py` is present inside the image (convention C6)
+* No third-party runtime package beyond `pytest` is installed (the renderer uses only `minesweeper.game.state` and the standard library)
+
+---
+
+## CLI-INFRA-002.2–002.4: N/A — covered by GAME-STORY-001 INFRA stories (same Docker image, no new files beyond renderer.py, no new logging)
+
+**Parent**: CLI-STORY-002
+**Architecture References**:
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the renderer's new tests in `tests/cli/test_renderer.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-002 adds only one new source file (`minesweeper/cli/renderer.py`) and one mirrored test file (`tests/cli/test_renderer.py`), both already covered by CLI-INFRA-002.1 above. The renderer holds no data store (it is a pure `GameState` → text function that keeps all state in memory as immutable values; the GameLoop render-and-read cycle itself belongs to CLI-STORY-004) and no logging (it writes text to stdout only and stays silent on stderr per chapter 8.4, so the existing GAME-STORY-001 observability scenarios already hold), so no new INFRA work beyond CLI-INFRA-002.1 is required for CLI-STORY-002.
