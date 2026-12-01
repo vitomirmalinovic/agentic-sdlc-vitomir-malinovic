@@ -71,3 +71,41 @@ def test_cli_be_003_1_s1_given_parser_when_reveal_whitespace_tolerant_then_actio
     _assert_reveal(a, 1, 2)
     _assert_reveal(b, 0, 0)
     _assert_reveal(c, 3, 4)
+
+
+def test_cli_be_003_1_s2_given_flag_cmds_when_parsed_then_flag_actions():
+    """Tests for CLI-BE-003.1: CommandParser — flag grammar and rejections (S2)."""
+
+    # GIVEN Flag(row, col) is defined alongside Reveal in the engine
+
+    # WHEN flag commands are parsed (full verb and alias)
+    a = CommandParser.parse("flag 2 3")
+    b = CommandParser.parse("f 2 3")
+
+    # THEN both return exactly Flag(2, 3) — type, row, and col
+    _assert_flag(a, 2, 3)
+    _assert_flag(b, 2, 3)
+
+
+def test_cli_be_003_1_s2_given_bad_args_when_parsed_then_command_parse_error():
+    # GIVEN CommandParser.parse is a pure translator that never raises
+
+    # WHEN negative, non-integer, empty, and blank commands are parsed
+    negative = CommandParser.parse("reveal -1 2")
+    non_int = CommandParser.parse("reveal a 2")
+    empty = CommandParser.parse("")
+    blank = CommandParser.parse("   ")
+
+    # THEN each returns a CommandParseError value (never an exception)
+    results = [negative, non_int, empty, blank]
+    assert all(isinstance(r, CommandParseError) for r in results)
+
+    # THEN the negative rejection names the offending token '-1'
+    assert "'-1'" in negative.message
+
+    # THEN the non-integer rejection names the offending token 'a'
+    assert "'a'" in non_int.message
+
+    # THEN empty and blank lines both report 'empty command'
+    assert empty.message == "empty command"
+    assert blank.message == "empty command"
