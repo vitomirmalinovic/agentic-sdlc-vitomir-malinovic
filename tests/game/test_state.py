@@ -1,27 +1,50 @@
-"""Tests for minesweeper/game/state.py (GAME-BE-001.1 scenarios follow)."""
+"""Tests for GAME-BE-001.1: GameState — immutable game state value object."""
 
 import importlib
+
+import pytest
 
 from minesweeper.board.grid import Grid
 from minesweeper.game.state import GameState
 
+# ---------------------------------------------------------------------------
+# Shared fixtures
+# ---------------------------------------------------------------------------
 
-def test_game_be_001_1_s1_given_board_hints_when_initial_then_dims_status_vis():
-    # GIVEN a 3x3 mine-layout Grid with mines at (0,0) and (2,2)
-    board = Grid(
+
+@pytest.fixture()
+def board_3x3() -> Grid:
+    """3x3 mine-layout Grid with mines at (0,0) and (2,2)."""
+    return Grid(
         rows=3,
         cols=3,
         cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
     )
-    # AND the corresponding hint Grid
-    hints = Grid(
+
+
+@pytest.fixture()
+def hints_3x3() -> Grid:
+    """Hint Grid corresponding to board_3x3."""
+    return Grid(
         rows=3,
         cols=3,
         cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
     )
 
+
+# ---------------------------------------------------------------------------
+# GAME-BE-001.1-S1: Initial state from a board and its hint field
+# ---------------------------------------------------------------------------
+
+
+def test_game_be_001_1_s1_given_board_hints_when_initial_then_dims_status_vis(
+    board_3x3: Grid, hints_3x3: Grid
+):
+    # GIVEN a 3x3 mine-layout Grid with mines at (0,0) and (2,2)
+    # AND the corresponding hint Grid (supplied via fixtures)
+
     # WHEN the initial GameState is constructed
-    state = GameState.initial(board=board, hints=hints)
+    state = GameState.initial(board=board_3x3, hints=hints_3x3)
 
     # THEN dimensions and status are correct
     assert state.dimensions == (3, 3)
@@ -32,6 +55,33 @@ def test_game_be_001_1_s1_given_board_hints_when_initial_then_dims_status_vis():
     # AND board and hints are accessible
     assert state.board.at(0, 0) == "*"
     assert state.hints.at(1, 1) == "2"
+
+
+# ---------------------------------------------------------------------------
+# GAME-BE-001.1-S2: Immutability and value equality
+# ---------------------------------------------------------------------------
+
+
+def test_game_be_001_1_s2_given_equal_data_when_compared_then_eq_hash_immutable(
+    board_3x3: Grid, hints_3x3: Grid
+):
+    # GIVEN two GameStates constructed from equal board and hints data
+    state_a = GameState.initial(board=board_3x3, hints=hints_3x3)
+    state_b = GameState.initial(board=board_3x3, hints=hints_3x3)
+
+    # WHEN state_a and state_b are compared
+    # THEN they are value-equal
+    assert state_a == state_b
+    # AND they have the same hash (usable as dict key / in sets)
+    assert hash(state_a) == hash(state_b)
+    # AND the internal visibility container is immutable: assignment raises TypeError
+    with pytest.raises(TypeError):
+        state_a._visibility[0][0] = "revealed"  # type: ignore[index]
+
+
+# ---------------------------------------------------------------------------
+# GAME-INFRA-001.2-S2: Test discovery mirrors source layout
+# ---------------------------------------------------------------------------
 
 
 def test_game_infra_001_2_s2_given_mirror_when_discovered_then_state_importable():
