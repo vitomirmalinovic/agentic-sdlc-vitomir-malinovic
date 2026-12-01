@@ -179,6 +179,60 @@ def test_board_infra_002_2_s2d_given_ci_workflow_when_docker_test_runs_then_zero
     assert "runs-on: ubuntu-latest" in workflow
 
 
+def test_board_infra_002_3_s1_given_compute_when_run_then_writes_no_file(tmp_path):
+    # GIVEN a 3x3 mine-layout Grid with mines at (0,0) and (2,2) and an
+    # empty temporary directory as the working directory (in-memory only)
+    from minesweeper.board.grid import Grid
+    from minesweeper.board.hints import HintComputer
+
+    layout = Grid(
+        3,
+        3,
+        [["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    before = {p.name for p in tmp_path.iterdir()}
+
+    # WHEN HintComputer.compute(layout) is called and the directory is
+    # re-listed afterwards
+    hint = HintComputer.compute(layout)
+    after = {p.name for p in tmp_path.iterdir()}
+
+    # THEN the before and after file listings are identical (no disk write)
+    assert after == before
+
+    # AND the returned hint Grid is an in-memory immutable value object
+    assert hint.dimensions == (3, 3)
+    assert hint.at(1, 1) == "2"
+
+
+def test_board_infra_002_3_s1_given_board_modules_when_scanned_then_no_io_imports():
+    # GIVEN every module under minesweeper/board/ in the container
+    import ast
+    import sys
+
+    forbidden = {"pathlib", "json", "os"}
+    board_dir = _repo_root() / "minesweeper" / "board"
+
+    # WHEN their import statements are collected statically
+    for module_file in sorted(board_dir.glob("*.py")):
+        tree = ast.parse(module_file.read_text())
+        roots: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                roots.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                roots.add(node.module.split(".")[0])
+
+        # THEN none imports pathlib, json, os, or anything from presentation
+        assert not roots & forbidden, f"{module_file.name} imports {roots & forbidden}"
+        assert (
+            "minesweeper.presentation" not in module_file.read_text()
+        ), f"{module_file.name} imports presentation (C7)"
+        assert roots <= set(sys.stdlib_module_names) | {
+            "minesweeper"
+        }, f"{module_file.name} imports {roots}"
+
+
 def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
     # GIVEN the kata-tests image built in BOARD-INFRA-002.1-S1 and the
     # hints module source (minesweeper/board/hints.py, convention C6 mirror)

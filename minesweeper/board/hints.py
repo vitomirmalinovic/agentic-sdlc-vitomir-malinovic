@@ -12,7 +12,39 @@ __all__: Final[tuple[str, ...]] = ("HintComputer", "HintField")
 class HintComputer:
     """Computes the 8-neighbour hint Grid for a mine-layout Grid.
 
-    The full computation is specified by BOARD-BE-002.1; this module is the
-    importable seam verified by BOARD-INFRA-002.1-S1 (image presence) and
-    BOARD-INFRA-002.1-S2 (stdlib-only imports).
+    Pure and stateless: reads only the input Grid, performs no I/O, and
+    uses no random source. Mines stay ``*``; every safe cell becomes the
+    count of mines among its eight neighbours, as a string.
     """
+
+    @staticmethod
+    def compute(layout: Grid) -> Grid:
+        """Return the hint field for ``layout`` (BOARD-STORY-002)."""
+        rows, cols = layout.rows, layout.cols
+        cells: list[list[str]] = []
+        for r in range(rows):
+            row: list[str] = []
+            for c in range(cols):
+                if layout.at(r, c) == "*":
+                    row.append("*")
+                else:
+                    row.append(str(HintComputer._count_neighbours(layout, r, c)))
+            cells.append(row)
+        return Grid(rows, cols, cells)
+
+    @staticmethod
+    def _count_neighbours(layout: Grid, row: int, col: int) -> int:
+        """Count mines among the eight neighbours of ``(row, col)``."""
+        count = 0
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                if dr == 0 and dc == 0:
+                    continue
+                r, c = row + dr, col + dc
+                if (
+                    0 <= r < layout.rows
+                    and 0 <= c < layout.cols
+                    and layout.at(r, c) == "*"
+                ):
+                    count += 1
+        return count
