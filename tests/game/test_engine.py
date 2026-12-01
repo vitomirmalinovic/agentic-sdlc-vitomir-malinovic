@@ -323,6 +323,57 @@ def test_game_infra_002_1_s1_given_same_seed_when_flood_fill_then_identical_reve
     ), f"Mines must never be revealed: {revealed_b & mines_b}"
 
 
+def test_game_infra_002_1_s2_given_ci_and_hook_when_checked_then_docker_steps_present():
+    # GIVEN the same kata-tests image, the pre-commit docker-test hook, and
+    # .github/workflows/ci.yml  (GAME-INFRA-002.1-S2)
+
+    repo_root = Path(__file__).parent.parent.parent
+
+    # WHEN we inspect tests/game/test_engine.py
+    engine_test_file = repo_root / "tests" / "game" / "test_engine.py"
+    source = engine_test_file.read_text()
+    tree = ast.parse(source, filename=str(engine_test_file))
+    func_names = [
+        node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+    ]
+
+    # THEN the flood-fill determinism test (GAME-INFRA-002.1-S1) is present
+    # (confirms the test suite carries the determinism test that CI will run)
+    determinism_tests = [n for n in func_names if "infra_002_1" in n]
+    assert determinism_tests, (
+        "tests/game/test_engine.py must contain at least one test with "
+        "'infra_002_1' in its name (the flood-fill determinism test, "
+        "GAME-INFRA-002.1-S1); found functions: "
+        + str([n for n in func_names if n.startswith("test_")])
+    )
+
+    # WHEN we inspect .github/workflows/ci.yml
+    ci_yml = repo_root / ".github" / "workflows" / "ci.yml"
+    ci_text = ci_yml.read_text()
+
+    # THEN the CI workflow contains a step that runs docker run --rm kata-tests
+    # (confirms the flood-fill determinism test will run in GitHub Actions)
+    assert "docker run --rm kata-tests" in ci_text, (
+        ".github/workflows/ci.yml must contain 'docker run --rm kata-tests' "
+        "so the flood-fill determinism test is executed in CI"
+    )
+
+    # WHEN we inspect the pre-commit docker-test hook
+    hook_script = repo_root / "scripts" / "hooks" / "docker-test.sh"
+    hook_text = hook_script.read_text()
+
+    # THEN the hook runs docker build and docker run
+    # (confirms the determinism test fires on commits touching engine.py)
+    assert "docker build" in hook_text, (
+        "scripts/hooks/docker-test.sh must contain 'docker build' "
+        "to rebuild the image before running tests"
+    )
+    assert "docker run --rm kata-tests" in hook_text, (
+        "scripts/hooks/docker-test.sh must contain 'docker run --rm kata-tests' "
+        "so the flood-fill determinism test fires in the pre-commit hook"
+    )
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
