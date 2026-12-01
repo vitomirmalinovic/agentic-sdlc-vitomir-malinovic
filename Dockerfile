@@ -11,6 +11,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 2. Source and tests change most often, so they are copied last.
+COPY pyproject.toml .
 COPY minesweeper/ minesweeper/
 COPY tests/ tests/
 

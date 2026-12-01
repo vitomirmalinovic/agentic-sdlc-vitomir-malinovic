@@ -1,11 +1,55 @@
-"""Tests for BOARD-INFRA-002.1: hints module present and importable."""
+"""Tests for BOARD-INFRA-002.1: hints module present and importable.
 
+Also hosts BOARD-INFRA-002.2-S1: the container's default pytest run
+discovers and passes the hints tests (convention C6).
+"""
+
+import os
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.hints
 
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+def _run_pytest(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run pytest as the container's default command does (env-guarded)."""
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", *args],
+        cwd=_repo_root(),
+        capture_output=True,
+        text=True,
+        env={**os.environ, "KATA_SUITE_RUN": "1"},
+    )
+
+
+def test_board_infra_002_2_s1_given_image_when_pytest_runs_then_hints_pass():
+    # GIVEN the kata-tests image whose default command is
+    # `python -m pytest tests/`; this test runs inside that container
+    if os.environ.get("KATA_SUITE_RUN") == "1":
+        # Nested run (spawned by this very test): recursion guard.
+        return
+
+    # WHEN the default suite entry point is executed in a subprocess
+    full = _run_pytest("tests/", "-q", "--tb=short", "-p", "no:cacheprovider")
+    # AND the hints test group is selected as a distinguishable suite
+    hints = _run_pytest("tests/", "-m", "hints", "-q", "-p", "no:cacheprovider")
+
+    # THEN the full run exits with code 0 and reports 0 failures / 0 errors
+    assert full.returncode == 0, full.stdout + full.stderr
+    assert "failed" not in full.stdout
+    assert "error" not in full.stdout
+
+    # AND all hints tests are collected and passed (count > 0)
+    assert hints.returncode == 0, hints.stdout + hints.stderr
+    assert "no tests ran" not in hints.stdout
+    assert "passed" in hints.stdout, hints.stdout
 
 
 def test_board_infra_002_1_s1_given_image_build_inputs_when_copied_then_hints_present():

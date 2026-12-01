@@ -3,6 +3,11 @@ name = "sdp-course"
 version = "0.1.0"
 requires-python = ">=3.12"
 
+[tool.pytest.ini_options]
+markers = [
+    "hints: BOARD-STORY-002 hints (HintComputer) test surface (BOARD-INFRA-002.2-S1)",
+]
+
 [tool.black]
 line-length = 88
 target-version = ['py312']
