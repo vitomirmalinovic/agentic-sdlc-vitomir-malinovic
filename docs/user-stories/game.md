@@ -215,106 +215,163 @@ SO THAT reveal is a pure, deterministic, BDD-ready `(state, action) → state` t
 
 ---
 
-## GAME-INFRA-001.1: Packaging — game state and engine run via `python -m minesweeper`, stdlib only
+## GAME-INFRA-001.1: Docker build — game modules are copied into the image; only pytest in requirements.txt
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
 - [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
 - [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
 - [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 - [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
-I WANT the `game/` package importable and testable under Python 3.12 with the standard library only
-SO THAT reveal transitions run with zero third-party installs and their tests pass locally and in CI
+I WANT `docker build -t kata-tests .` to succeed with `game/state.py` and `game/engine.py` present in the image and only pytest as a dependency
+SO THAT the Docker image is a reproducible, self-contained test environment with no third-party runtime dependencies
 
-### SCENARIO 1: Runnable with stdlib only
+### SCENARIO 1: Docker build succeeds with python:3.12-slim and game modules present
 
 **Scenario ID**: GAME-INFRA-001.1-S1
 
 **GIVEN**
-* The repository on a clean POSIX box with Python 3.12 and no third-party packages installed
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/game/state.py`, `minesweeper/game/engine.py`, `tests/game/test_state.py`, and `tests/game/test_engine.py` are present in the repo
 
 **WHEN**
-* `python -m minesweeper` is started
+* `docker build -t kata-tests .` is run from the repo root
 
 **THEN**
-* `game/state.py` and `game/engine.py` import only standard-library modules (e.g. `typing`); they import nothing from `presentation` and no third-party package
+* The build exits with code `0`
+* The image layer that runs `pip install -r requirements.txt` installs `pytest` and nothing else (no third-party runtime package)
+* `minesweeper/game/state.py` and `minesweeper/game/engine.py` are present inside the image at the expected paths
+* `tests/game/test_state.py` and `tests/game/test_engine.py` are present inside the image (convention C6)
 
-**WHEN**
-* `python -m pytest tests/game/test_state.py tests/game/test_engine.py` is run
-
-**THEN**
-* All tests pass
-* No test imports from `minesweeper.presentation` and no test imports a third-party package (only `pytest`, test-time)
-
-### SCENARIO 2: Test layout mirrors source and runs in CI
+### SCENARIO 2: Game modules import only the standard library inside the image
 
 **Scenario ID**: GAME-INFRA-001.1-S2
 
 **GIVEN**
-* The pre-commit hook and GitHub Actions workflow (Module 4) configured for Python 3.12
+* The `kata-tests` image built in GAME-INFRA-001.1-S1
 
 **WHEN**
-* The game tests run in CI on Linux
+* `docker run --rm kata-tests python -c "import minesweeper.game.state; import minesweeper.game.engine"` is run
 
 **THEN**
-* `tests/game/test_state.py` mirrors `game/state.py` and `tests/game/test_engine.py` mirrors `game/engine.py` (convention C6)
-* The tests pass; pre-commit format and trailing-whitespace checks pass on the `game/` source files
+* The command exits with code `0` (both modules are importable)
+* Neither module triggers an `ImportError` for a missing third-party package (they import only `typing` and from `minesweeper.board`)
 
 ---
 
-## GAME-INFRA-001.2: Data store — game state is in-memory only; nothing written to disk
+## GAME-INFRA-001.2: Test execution in Docker — pytest discovers and passes game tests; exits 0
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
 - [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 - [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
-I WANT `GameEngine.apply` to return an in-memory immutable `GameState` and never touch the file system
-SO THAT the Game context stays unit-testable without I/O
+I WANT `docker run --rm kata-tests` to run all game tests inside the container and exit with code `0`
+SO THAT the same image verifies `GameState` and `GameEngine` in the pre-commit hook and in GitHub Actions
 
-### SCENARIO 1: Applying an action writes nothing to disk
+### SCENARIO 1: docker run executes pytest and exits 0
 
 **Scenario ID**: GAME-INFRA-001.2-S1
 
 **GIVEN**
-* A temporary working directory whose file listing is recorded before the call
+* The `kata-tests` image built in GAME-INFRA-001.1-S1
+* The `Dockerfile` sets the default command to `python -m pytest tests/`
 
 **WHEN**
-* `GameEngine.apply(state, Reveal(0, 1))` runs in that directory
+* `docker run --rm kata-tests` is run
 
 **THEN**
-* The returned `GameState` is held in memory as an immutable value object
-* The set of files in the working directory is unchanged (no file is created or written)
+* The container runs `python -m pytest tests/` and exits with code `0`
+* pytest output (visible in the `docker run` terminal output) reports all game tests collected and passed, with `0` failures and `0` errors
+* The container is removed after exit (`--rm` flag)
 
-### SCENARIO 2: No file-system imports in the Game context
+### SCENARIO 2: Test discovery mirrors source layout; same image runs in pre-commit and CI
 
 **Scenario ID**: GAME-INFRA-001.2-S2
 
 **GIVEN**
-* The `game/` package source
+* The `kata-tests` image and the repo's `.github/workflows/ci.yml` and pre-commit `docker-test` hook
 
 **WHEN**
-* Its imports are inspected (static import check, per risk R1)
+* pytest discovers tests inside the container
 
 **THEN**
-* No module under `game/` imports `pathlib`, `json`, `os`, `sys`, or anything from `presentation` (constraint C7)
+* `tests/game/test_state.py` is discovered and mirrors `minesweeper/game/state.py` (convention C6)
+* `tests/game/test_engine.py` is discovered and mirrors `minesweeper/game/engine.py` (convention C6)
+* No test file under `tests/game/` imports from `minesweeper.presentation` or from any third-party package other than `pytest`
+
+**WHEN**
+* The pre-commit `docker-test` hook fires on a commit touching `minesweeper/game/` or `tests/game/`
+
+**THEN**
+* The hook runs `docker build -t kata-tests . && docker run --rm kata-tests` and both commands exit with code `0`
+
+**WHEN**
+* The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the `docker-test` job on Linux
+
+**THEN**
+* Both `docker build` and `docker run` steps exit with code `0` and the workflow job is marked green
 
 ---
 
-## GAME-INFRA-001.3: N/A — the engine is a pure transition, not the command cycle
+## GAME-INFRA-001.3: Data store — game state is in-memory only; proven by a test inside the container
 
 **Parent**: GAME-STORY-001
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
-`GameEngine.apply(state, action)` is a pure `(state, action) → state` function called once per command by the `GameLoop`. The stdin command cycle (stdin line → action → new state → render) is owned by CLI-STORY-004, so this story has no event-handling sub-story of its own.
+AS A Developer
+I WANT a pytest test (running inside the Docker container) to prove that applying a reveal action writes nothing to disk
+SO THAT the Game context's in-memory-only guarantee is enforced automatically on every `docker run`
+
+### SCENARIO 1: pytest test inside the container verifies no file is written
+
+**Scenario ID**: GAME-INFRA-001.3-S1
+
+**GIVEN**
+* The `kata-tests` image and a pytest test in `tests/game/test_engine.py` that:
+  1. records the file listing of a temporary directory (`tmp_path`) before calling `GameEngine.apply`
+  2. calls `GameEngine.apply(state, Reveal(0, 1))` on the 3x3 initial `GameState` (mines at `(0,0)` and `(2,2)`)
+  3. records the file listing after the call
+
+**WHEN**
+* `docker run --rm kata-tests` runs the full test suite inside the container
+
+**THEN**
+* The test passes: the before and after file listings are identical (no file created or written)
+* The returned `GameState` is an in-memory immutable value object (the test asserts `next.visibility_at(0, 1) == "revealed"` and `next.status == "playing"`)
+* A static-import assertion in the same test confirms no module under `game/` imports `pathlib`, `json`, `os`, or anything from `presentation` (constraint C7)
+
+### SCENARIO 2: No scores file is written by the Game context during the full test run
+
+**Scenario ID**: GAME-INFRA-001.3-S2
+
+**GIVEN**
+* The container's file system before the test suite runs (no scores file present)
+
+**WHEN**
+* `docker run --rm kata-tests` completes the full test suite
+
+**THEN**
+* No file matching `*.json` or `scores*` is created anywhere in the container's working directory by the Game context
+* `docker run` exits with code `0`
 
 ---
 
-## GAME-INFRA-001.4: Monitoring and observability — domain does not log; invariant violations are reported
+## GAME-INFRA-001.4: Monitoring in Docker — domain stays silent; invariant violations visible in docker run stderr
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
@@ -324,39 +381,41 @@ SO THAT the Game context stays unit-testable without I/O
 - [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
-I WANT the reveal transition to stay silent (the domain does not log) and to surface invariant violations cleanly
-SO THAT logs stay noise-free and a bad action never crashes the game
+I WANT `GameEngine` to emit no log records during normal operation and to surface invariant violations as caught exceptions logged to stderr (visible in `docker run` output)
+SO THAT the `docker run` log stays noise-free and a bad action never crashes the containerised run
 
-### SCENARIO 1: GameEngine emits no log records
+### SCENARIO 1: GameEngine emits no log records; verified inside the container
 
 **Scenario ID**: GAME-INFRA-001.4-S1
 
 **GIVEN**
-* A captured log handler, a valid `GameState`, and `Reveal(0, 1)`
+* The `kata-tests` image and a pytest test in `tests/game/test_engine.py` that attaches a `caplog` fixture at `DEBUG` level and calls `GameEngine.apply(state, Reveal(0, 1))` on the 3x3 initial `GameState`
 
 **WHEN**
-* `GameEngine.apply(state, Reveal(0, 1))` runs
+* `docker run --rm kata-tests` runs the test suite
 
 **THEN**
-* No log record is emitted by `GameEngine` (the domain does not log, §8.4)
-* Nothing is written to stdout by the Game context (stdout is reserved for the rendered board, owned by CLI-STORY-002)
+* The test passes: `caplog.records` contains `0` entries emitted by `GameEngine` (the domain does not log, §8.4)
+* The `docker run` terminal output shows no log line originating from `minesweeper.game.engine`
+* No board content is written to stdout by the Game context inside the container
 
-### SCENARIO 2: Invariant violation is reported; fatal errors exit non-zero
+### SCENARIO 2: Invariant violation logged to stderr by the CLI layer; fatal errors produce non-zero docker run exit code
 
 **Scenario ID**: GAME-INFRA-001.4-S2
 
 **GIVEN**
-* An out-of-bounds `Reveal(5, 5)` reaches the core
+* The `kata-tests` image and a pytest test that calls `GameEngine.apply(state, Reveal(5, 5))` on a 3x3 `GameState` inside a `GameLoop`-like harness
 
 **WHEN**
-* `GameEngine.apply` raises `CellOutOfBounds`
+* `docker run --rm kata-tests` runs the test suite
 
 **THEN**
-* The `GameLoop` catches the exception, logs it to stderr at `WARNING`, prints a short user-facing error message to stdout, and re-prompts
-* The game state is unchanged and the loop continues (does not crash)
+* The test asserts that `CellOutOfBounds` is raised by `GameEngine.apply`
+* The `GameLoop` harness catches it, emits a `WARNING` log record to stderr (visible in the `docker run` terminal output), and the loop continues without crashing
+* The container exits with code `0` (the test passed; no fatal error occurred)
 
 **WHEN**
-* An unexpected exception (not a domain invariant violation) escapes all handlers
+* An unexpected exception escapes all handlers inside the container
 
 **THEN**
-* The process exits with a non-zero code (E6)
+* `docker run --rm kata-tests` exits with a non-zero code (E6) and the exception traceback is visible in the `docker run` terminal output on stderr
