@@ -50,3 +50,37 @@ def test_board_infra_002_1_s1_given_image_contents_when_imported_then_hint_compu
     # WHEN the module is imported (already done above)
     # THEN HintComputer is exposed by the stdlib-only hints module
     assert hasattr(hints_module, "HintComputer")
+
+
+def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
+    # GIVEN the kata-tests image built in BOARD-INFRA-002.1-S1 and the
+    # hints module source (minesweeper/board/hints.py, convention C6 mirror)
+    import ast
+    import subprocess
+    import sys
+
+    src = (_repo_root() / "minesweeper" / "board" / "hints.py").read_text()
+
+    # WHEN its import statements are collected and it is imported with
+    # only the standard library on the path (python -S, cwd = repo root)
+    roots: set[str] = set()
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Import):
+            roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            roots.add(node.module.split(".")[0])
+    proc = subprocess.run(
+        [sys.executable, "-S", "-c", "import minesweeper.board.hints"],
+        cwd=_repo_root(),
+        capture_output=True,
+        text=True,
+    )
+
+    # THEN every imported root is stdlib or the minesweeper package itself,
+    # and the module actually imports its declared seam (typing + grid)
+    allowed = set(sys.stdlib_module_names) | {"minesweeper"}
+    assert roots <= allowed, f"non-stdlib import roots: {roots - allowed}"
+    assert "minesweeper" in roots, "hints.py must import minesweeper.board.grid"
+    assert "typing" in roots, "hints.py must import typing"
+    # AND the stdlib-only import raises no ImportError (exit code 0)
+    assert proc.returncode == 0, proc.stderr
