@@ -59,6 +59,13 @@ def test_game_infra_001_2_s1_given_image_when_docker_run_then_pytest_exits_zero(
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "error" not in result.stdout.lower()
+    # Guard against collection errors: pytest prints "ERROR collecting ..."
+    # or "N error(s) in Xs" for genuine problems, never for passing tests.
+    # We check the summary line rather than substring-matching test names
+    # (which could themselves contain the word "error", e.g. value_error).
+    stdout_lower = result.stdout.lower()
+    assert "error collecting" not in stdout_lower
+    assert " error in " not in stdout_lower
+    assert " errors in " not in stdout_lower
     this_id = "tests/game/test_infra_001_2.py"
     assert this_id in result.stdout, "game test not discovered"

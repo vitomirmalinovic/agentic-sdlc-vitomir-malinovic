@@ -80,6 +80,51 @@ def test_game_be_001_1_s2_given_equal_data_when_compared_then_eq_hash_immutable(
 
 
 # ---------------------------------------------------------------------------
+# GAME-BE-001.1-S3: Invalid visibility or status raises ValueError
+# ---------------------------------------------------------------------------
+
+
+def test_game_be_001_1_s3a_given_ctor_when_bad_visibility_then_value_error(
+    board_3x3: Grid, hints_3x3: Grid
+):
+    # GIVEN the GameState constructor
+    # WHEN a GameState is built with a visibility value other than the allowed set
+    bad_visibility: tuple[tuple[str, ...], ...] = (
+        ("unknown", "hidden", "hidden"),
+        ("hidden", "hidden", "hidden"),
+        ("hidden", "hidden", "hidden"),
+    )
+
+    # THEN ValueError is raised
+    with pytest.raises(ValueError):
+        GameState(
+            board=board_3x3,
+            hints=hints_3x3,
+            visibility=bad_visibility,
+            status="playing",
+        )
+
+
+def test_game_be_001_1_s3b_given_ctor_when_bad_status_then_value_error(
+    board_3x3: Grid, hints_3x3: Grid
+):
+    # GIVEN the GameState constructor
+    # WHEN a GameState is built with a status other than 'playing', 'won', 'lost'
+    all_hidden: tuple[tuple[str, ...], ...] = tuple(
+        tuple("hidden" for _ in range(3)) for _ in range(3)
+    )
+
+    # THEN ValueError is raised
+    with pytest.raises(ValueError):
+        GameState(
+            board=board_3x3,
+            hints=hints_3x3,
+            visibility=all_hidden,
+            status="invalid_status",
+        )
+
+
+# ---------------------------------------------------------------------------
 # GAME-INFRA-001.2-S2: Test discovery mirrors source layout
 # ---------------------------------------------------------------------------
 
