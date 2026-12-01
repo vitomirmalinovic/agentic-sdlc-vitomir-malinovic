@@ -734,6 +734,54 @@ def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reproc
     assert state1.visibility_at(2, 0) == "hidden"
 
 
+def test_game_be_004_1_s3_given_zero_cascade_when_reveal_then_all_safe_won():
+    # GIVEN a 3x3 GameState with a single mine at (2,2) and hints
+    # [["0","0","0"],["0","1","1"],["0","1","*"]]; all cells "hidden",
+    # status == "playing".
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[[".", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["0", "0", "0"], ["0", "1", "1"], ["0", "1", "*"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 0))
+    # (hint "0" -> flood-fill cascades through all 8 safe cells)
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN next.status == "won"
+    assert next_state.status == "won"
+
+    # AND every safe cell is revealed
+    safe_cells = {
+        (0, 0),
+        (0, 1),
+        (0, 2),
+        (1, 0),
+        (1, 1),
+        (1, 2),
+        (2, 0),
+        (2, 1),
+    }
+    for r, c in safe_cells:
+        assert (
+            next_state.visibility_at(r, c) == "revealed"
+        ), f"cell ({r},{c}) should be revealed"
+
+    # AND the mine is not revealed
+    assert next_state.visibility_at(2, 2) == "hidden"
+
+    # AND the transition is deterministic: applying again with the same
+    # inputs returns a state equal to next
+    next_again = GameEngine.apply(state, Reveal(0, 0))
+    assert next_again == next_state
+
+
 def test_game_be_004_1_s2_given_all_hidden_when_reveal_one_safe_then_playing():
     # GIVEN the same 2x2 GameState: mine at (0,0), hints
     # [["*","1"],["1","1"]]; all cells "hidden"; status == "playing".
