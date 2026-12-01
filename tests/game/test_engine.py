@@ -858,3 +858,33 @@ def test_game_be_004_1_s5_given_won_state_when_reveal_then_noop_status_kept():
 
     # AND next.status == "won" (the won status is preserved, not reset)
     assert next_state.status == "won"
+
+
+def test_game_story_004_s1_given_last_safe_hidden_when_reveal_then_won():
+    # GIVEN a 2x2 GameState with mine at (0,0) and hint Grid [["*","1"],["1","1"]]
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    # AND cells (0,1) and (1,0) are already "revealed"; (1,1) is "hidden";
+    # status == "playing"
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "hidden")),
+        status="playing",
+    )
+
+    # WHEN GameEngine.apply(state, Reveal(1, 1)) — the last hidden safe cell
+    next_state = GameEngine.apply(state, Reveal(1, 1))
+
+    # THEN next.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+
+    # AND next.status == "won" (all three safe cells are now revealed)
+    assert next_state.status == "won"
+
+    # AND the mine is not auto-revealed on win
+    assert next_state.visibility_at(0, 0) == "hidden"
+
+    # AND the original state.status == "playing" (input unchanged)
+    assert state.status == "playing"
+    assert state.visibility_at(1, 1) == "hidden"
