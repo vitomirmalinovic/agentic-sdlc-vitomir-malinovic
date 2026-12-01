@@ -55,3 +55,19 @@ def test_cli_infra_003_1_s1_given_engine_module_when_imported_then_flag_exists()
     assert hasattr(engine, "Flag")
     assert hasattr(engine, "Reveal")
     assert "Flag" in engine.__all__
+
+
+def test_cli_be_003_1_s1_given_parser_when_reveal_whitespace_tolerant_then_actions():
+    """Tests for CLI-BE-003.1: CommandParser — full reveal grammar (S1)."""
+
+    # GIVEN CommandParser.parse is a pure text-to-Action translator
+    a = CommandParser.parse("REVEAL 1 2")
+    b = CommandParser.parse("  r   0   0  ")
+    c = CommandParser.parse("reveal  3  4")
+
+    # WHEN ... (each WHEN input is parsed above, one call per example)
+
+    # THEN each line yields the matching Reveal action, no exception raised
+    _assert_reveal(a, 1, 2)
+    _assert_reveal(b, 0, 0)
+    _assert_reveal(c, 3, 4)
