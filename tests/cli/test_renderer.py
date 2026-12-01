@@ -49,3 +49,37 @@ def test_cli_infra_002_1_s1_given_renderer_module_when_import_then_importable():
     # WHEN the module is imported (import at top of this file)
     # THEN it is importable and exposes a pure render function
     assert callable(Renderer.render)
+
+
+def test_cli_be_002_1_s1_given_2x2_mixed_visibility_when_render_then_exact_chars():
+    """Tests for CLI-BE-002.1-S1: Renderer — visibility mapping."""
+    # GIVEN a 2x2 GameState: (0,0) hidden, (0,1) flagged,
+    # (1,0) revealed safe with hint "1", (1,1) a revealed mine,
+    # status "lost"
+    board = Grid(
+        rows=2,
+        cols=2,
+        cells=[[".", "."], [".", "*"]],
+    )
+    hints = Grid(
+        rows=2,
+        cols=2,
+        cells=[["1", "1"], ["1", "*"]],
+    )
+    visibility = (
+        ("hidden", "flagged"),
+        ("revealed", "revealed"),
+    )
+    state = GameState(board, hints, visibility, "lost")
+
+    # WHEN Renderer.render(state) is called
+    lines = Renderer.render(state).splitlines()
+
+    # THEN each visibility value maps to its exact character:
+    # the first grid line reads ".F" and the second reads "1*"
+    assert lines[1] == ".F"
+    assert lines[2] == "1*"
+    assert lines[1][0] == "."
+    assert lines[1][1] == "F"
+    assert lines[2][0] == "1"
+    assert lines[2][1] == "*"
