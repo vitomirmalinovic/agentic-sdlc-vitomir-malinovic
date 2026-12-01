@@ -1,7 +1,8 @@
 """Tests for BOARD-INFRA-002.1: hints module present and importable.
 
 Also hosts BOARD-INFRA-002.2-S1: the container's default pytest run
-discovers and passes the hints tests (convention C6).
+discovers and passes the hints tests (convention C6), and
+BOARD-INFRA-002.3-S2: the full suite writes no scores artifact.
 """
 
 import os
@@ -231,6 +232,51 @@ def test_board_infra_002_3_s1_given_board_modules_when_scanned_then_no_io_import
         assert roots <= set(sys.stdlib_module_names) | {
             "minesweeper"
         }, f"{module_file.name} imports {roots}"
+
+
+def _scan_score_artifacts(bases: list[Path]) -> set[Path]:
+    """Collect ``*.json`` and ``scores*`` files under the given roots.
+
+    Version-control and interpreter directories are pruned: they are
+    not artifacts of the Board context.
+    """
+    skip = {".git", ".venv", ".ruff_cache", ".pytest_cache", "__pycache__"}
+    found: set[Path] = set()
+    for base in bases:
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [d for d in dirnames if d not in skip]
+            for name in filenames:
+                if name.endswith(".json") or name.startswith("scores"):
+                    found.add(Path(dirpath) / name)
+    return found
+
+
+def _pytest_tmp_roots() -> list[Path]:
+    """Return the pytest basetemp roots the suite may write into."""
+    import tempfile
+
+    return sorted(Path(tempfile.gettempdir()).glob("pytest-of-*"))
+
+
+def test_board_infra_002_3_s2_given_full_suite_run_when_scanned_then_no_scores_file():
+    # GIVEN the kata-tests container before the suite runs (no scores
+    # artifact present in the working directory or pytest tmp roots)
+    if os.environ.get("KATA_SUITE_RUN") == "1":
+        # Nested run spawned by this test: recursion guard.
+        return
+
+    root = _repo_root()
+    watch = [root] + _pytest_tmp_roots()
+    before = _scan_score_artifacts(watch)
+
+    # WHEN the full suite runs to completion (as `docker run` does)
+    run = _run_pytest("tests/", "-q", "--tb=short", "-p", "no:cacheprovider")
+    after = _scan_score_artifacts(watch)
+
+    # THEN the run exits 0 and no *.json or scores* file was created
+    # anywhere in the container's working directory by the Board context
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert after - before == set(), f"scores artifacts created: {after - before}"
 
 
 def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
