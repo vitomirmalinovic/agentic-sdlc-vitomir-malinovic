@@ -984,3 +984,172 @@ def test_game_story_004_s3b_given_flagged_safe_when_reveal_flag_then_won():
     # AND the input state is unchanged
     assert state_with_flag.visibility_at(1, 1) == "flagged"
     assert state_with_flag.status == "playing"
+
+
+def test_game_story_005_s1_given_mine_hidden_when_reveal_mine_then_lost():
+    # GIVEN a 2x2 GameState: mine at (0,0), hint Grid [["*","1"],["1","1"]];
+    # (0,1) is "revealed"; (1,0) and (1,1) are "hidden"; status "playing".
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 0)) — the mine cell
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN next.visibility_at(0, 0) == "revealed"
+    assert next_state.visibility_at(0, 0) == "revealed"
+
+    # AND next.status == "lost"
+    assert next_state.status == "lost"
+
+    # AND next.visibility_at(1, 0) == "hidden" and (1, 1) == "hidden"
+    # (no cascade on loss)
+    assert next_state.visibility_at(1, 0) == "hidden"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+    # AND the original state.status == "playing" (input unchanged)
+    assert state.status == "playing"
+    assert state.visibility_at(0, 0) == "hidden"
+
+
+def test_game_infra_005_1_s1_given_hidden_mine_when_reveal_mine_then_lost():
+    # GIVEN a 2x2 GameState, mine at (0,0), hints [["*","1"],["1","1"]]; (0,1)
+    # is "revealed", (1,0) and (1,1) are "hidden", status == "playing"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+
+    # WHEN GameEngine.apply(state, Reveal(0, 0)) — the mine cell
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN the mine cell is revealed and the status is "lost"
+    assert next_state.visibility_at(0, 0) == "revealed"
+    assert next_state.status == "lost"
+
+    # AND the other cells stay hidden (no cascade)
+    assert next_state.visibility_at(1, 0) == "hidden"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+    # AND the original state is unchanged
+    assert state.visibility_at(0, 0) == "hidden"
+    assert state.status == "playing"
+
+
+def test_game_be_005_1_s1_given_mine_target_when_reveal_then_lost_no_cascade(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GIVEN a 2x2 GameState: mine at (0,0), hints [["*","1"],["1","1"]];
+    # (0,1) is "revealed"; (1,0) and (1,1) are "hidden"; status == "playing"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+    monkeypatch.chdir(tmp_path)
+    before = set(tmp_path.iterdir())
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 0)) — the mine cell
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN next.visibility_at(0, 0) == "revealed" (the mine cell itself)
+    assert next_state.visibility_at(0, 0) == "revealed"
+
+    # AND next.status == "lost"
+    assert next_state.status == "lost"
+
+    # AND next.visibility_at(1, 0) == "hidden" and (1, 1) == "hidden"
+    # (no safe-cell cascade on loss)
+    assert next_state.visibility_at(1, 0) == "hidden"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+    # AND the already-revealed (0,1) is unchanged by the loss
+    assert next_state.visibility_at(0, 1) == "revealed"
+
+    # AND state.status == "playing" (the input state is not mutated)
+    assert state.status == "playing"
+    assert state.visibility_at(0, 0) == "hidden"
+
+    # AND GameEngine.apply performs no I/O, writes no file, uses no
+    # randomness (the transition is a pure function of state and action)
+    assert set(tmp_path.iterdir()) == before
+
+
+def test_game_be_005_1_s2a_given_lost_state_when_reveal_then_terminal_noop() -> None:
+    # GIVEN the GameState from S1 after the mine reveal: 2x2 board, mine at
+    # (0,0) revealed, safe cells hidden, status == "lost"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    lost_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN next = GameEngine.apply(lost_state, Reveal(1, 1))
+    next_state = GameEngine.apply(lost_state, Reveal(1, 1))
+
+    # THEN next == lost_state (the lost state is terminal) and stays "lost"
+    # with the safe cell (1,1) still hidden
+    assert next_state == lost_state
+    assert next_state.status == "lost"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+
+def test_game_be_005_1_s2b_given_fresh_state_when_reveal_safe_then_playing() -> None:
+    # GIVEN a non-lost 2x2 GameState: mine at (0,0), all cells hidden,
+    # status == "playing"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    fresh_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "hidden"), ("hidden", "hidden")),
+        status="playing",
+    )
+
+    # WHEN next2 = GameEngine.apply(fresh_state, Reveal(0, 1)) — (0,1) is safe
+    next2 = GameEngine.apply(fresh_state, Reveal(0, 1))
+
+    # THEN next2.status == "playing" (safe reveal does not finish the board
+    # and no loss fires)
+    assert next2.status == "playing"
+    assert next2.visibility_at(0, 1) == "revealed"
+
+
+def test_game_story_005_s2_given_state_lost_when_reveal_safe_then_noop() -> None:
+    # GIVEN the GameState after the SCENARIO 1 mine reveal: 2x2 board, mine
+    # at (0,0) revealed, status "lost"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    lost_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN GameEngine.apply(lost_state, Reveal(1, 1)) — any further action
+    next_state = GameEngine.apply(lost_state, Reveal(1, 1))
+
+    # THEN the returned state equals lost_state (terminal state, no move)
+    assert next_state == lost_state
+
+    # AND next.status == "lost" (status preserved, not reset)
+    assert next_state.status == "lost"
+
+    # AND next.visibility_at(1, 1) == "hidden" (safe cell not revealed)
+    assert next_state.visibility_at(1, 1) == "hidden"

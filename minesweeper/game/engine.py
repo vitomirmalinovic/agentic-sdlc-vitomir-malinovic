@@ -22,6 +22,18 @@ class Reveal:
         self.col = col
 
 
+def _copy_visibility(state: GameState, rows: int, cols: int) -> list[list[str]]:
+    """Return a fresh mutable copy of the state's visibility grid."""
+    return [
+        [state.visibility_at(row, col) for col in range(cols)] for row in range(rows)
+    ]
+
+
+def _frozen(vis: list[list[str]]) -> tuple[tuple[str, ...], ...]:
+    """Freeze a mutable visibility grid into immutable tuples of tuples."""
+    return tuple(tuple(row) for row in vis)
+
+
 class GameEngine:
     """Applies actions to a GameState, returning the next GameState.
 
@@ -55,11 +67,16 @@ class GameEngine:
         if state.visibility_at(r, c) == "revealed":
             return state
 
+        # Mine reveal: the game is lost immediately — no cascade, no win
+        # check (GAME-INFRA-005.1-S1, GAME-STORY-005).
+        if state.board.at(r, c) == "*":
+            vis = _copy_visibility(state, rows, cols)
+            vis[r][c] = "revealed"
+            new_vis = _frozen(vis)
+            return state.with_visibility(new_vis, status="lost")
+
         # Build a mutable copy of the visibility grid.
-        vis: list[list[str]] = [
-            [state.visibility_at(row, col) for col in range(cols)]
-            for row in range(rows)
-        ]
+        vis = _copy_visibility(state, rows, cols)
 
         hint = state.hints.at(r, c)
 
@@ -102,7 +119,7 @@ class GameEngine:
                             visited.add((nr, nc))
                             queue.append((nr, nc))
 
-        new_vis: tuple[tuple[str, ...], ...] = tuple(tuple(row) for row in vis)
+        new_vis = _frozen(vis)
 
         # Win detection: if every non-mine cell is now revealed, the game is won.
         all_safe_revealed = all(
