@@ -836,3 +836,25 @@ def test_game_be_004_1_s4_given_flagged_safe_when_reveal_then_overrides_flag_win
     assert next_state.visibility_at(0, 0) == "hidden"
     assert state.visibility_at(1, 1) == "flagged"
     assert state.status == "playing"
+
+
+def test_game_be_004_1_s5_given_won_state_when_reveal_then_noop_status_kept():
+    # GIVEN a 2x2 GameState: mine at (0,0), hints [["*","1"],["1","1"]];
+    # all three safe cells are "revealed" and status == "won".
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    won_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "revealed")),
+        status="won",
+    )
+
+    # WHEN next = GameEngine.apply(won_state, Reveal(0, 1)) on a revealed cell
+    next_state = GameEngine.apply(won_state, Reveal(0, 1))
+
+    # THEN next equals won_state (idempotent no-op)
+    assert next_state == won_state
+
+    # AND next.status == "won" (the won status is preserved, not reset)
+    assert next_state.status == "won"
