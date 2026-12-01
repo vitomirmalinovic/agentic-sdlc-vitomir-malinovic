@@ -5,6 +5,8 @@ import importlib
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 from minesweeper.board.grid import Grid
 from minesweeper.board.hints import HintComputer
 from minesweeper.game.engine import GameEngine, Reveal
@@ -18,6 +20,36 @@ def test_game_infra_001_2_s2_given_mirror_when_discovered_then_engine_importable
 
     # THEN the mirrored module is importable from the collected test
     assert module.__name__ == "minesweeper.game.engine"
+
+
+def test_game_infra_001_3_s2_given_full_test_run_when_apply_calls_then_no_scores_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GIVEN the container's file system has no scores file before the test run
+    monkeypatch.chdir(tmp_path)
+
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN several GameEngine.apply calls are made (simulating a game session)
+    state = GameEngine.apply(state, Reveal(0, 1))
+    state = GameEngine.apply(state, Reveal(0, 1))  # idempotent second call
+    state = GameEngine.apply(state, Reveal(1, 2))
+    state = GameEngine.apply(state, Reveal(0, 2))  # zero hint → flood-fill
+
+    # THEN no *.json or scores* file exists in the working directory
+    json_files = list(tmp_path.glob("**/*.json"))
+    scores_files = list(tmp_path.glob("**/scores*"))
+    assert json_files == [], f"Unexpected JSON files: {json_files}"
+    assert scores_files == [], f"Unexpected scores files: {scores_files}"
+
+    # AND docker run exits with code 0 (the test passes; no fatal error occurred)
+    assert state.status == "playing"
 
 
 def test_game_infra_001_3_s1_given_initial_state_when_apply_then_no_file_written(
