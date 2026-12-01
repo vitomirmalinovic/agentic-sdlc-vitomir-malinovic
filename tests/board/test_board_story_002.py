@@ -53,3 +53,65 @@ def test_board_story_002_s1_known_layout_flows_to_exact_hint_field():
     # THEN the pipeline is consistent: the generated layout yields the
     # same hint field as the story's hand-built layout
     assert hint_from_generator == expected
+
+
+def test_board_story_002_s2a_max_count_layout_gives_eight():
+    # GIVEN a 3x3 board with 8 mines generated from an injected seed that
+    # places mines at all eight non-centre cells
+    # [["*","*","*"], ["*",".","*"], ["*","*","*"]] (seed 8)
+    layout = BoardGenerator.generate(rows=3, cols=3, mines=8, rng=random.Random(8))
+    assert layout.at(1, 1) == "."
+    assert sum(cell == "*" for row in layout.cells for cell in row) == 8
+
+    # WHEN HintComputer.compute is called on the mine layout
+    hint = HintComputer.compute(layout)
+
+    # THEN the centre safe cell counts all eight mine neighbours
+    assert hint.at(1, 1) == "8"
+    # THEN all eight surrounding cells stay mines
+    for r, c in [(0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1), (2, 2)]:
+        assert hint.at(r, c) == "*"
+
+
+def test_board_story_002_s2b_single_mine_cell_stays_star():
+    # GIVEN a 1x1 board generated with the single cell as a mine [["*"]]
+    layout = BoardGenerator.generate(rows=1, cols=1, mines=1, rng=random.Random(7))
+    assert layout.dimensions == (1, 1)
+    assert layout.at(0, 0) == "*"
+
+    # WHEN HintComputer.compute is called on the mine layout
+    hint = HintComputer.compute(layout)
+
+    # THEN the hint Grid equals [["*"]]
+    assert hint.dimensions == (1, 1)
+    assert hint == Grid(1, 1, [["*"]])
+
+
+def test_board_story_002_s2c_single_safe_cell_counts_zero():
+    # GIVEN a 1x1 board generated with the single cell safe [["."]]
+    # (generation with mines=0 expresses the all-safe shape directly)
+    layout = BoardGenerator.generate(rows=1, cols=1, mines=0, rng=random.Random(7))
+    assert layout.dimensions == (1, 1)
+    assert layout.at(0, 0) == "."
+
+    # WHEN HintComputer.compute is called on the mine layout
+    hint = HintComputer.compute(layout)
+
+    # THEN the hint Grid equals [["0"]] (no neighbours exist to count)
+    assert hint.dimensions == (1, 1)
+    assert hint == Grid(1, 1, [["0"]])
+
+
+def test_board_story_002_s2d_all_safe_2x2_counts_zero():
+    # GIVEN a 2x2 board generated with no mines
+    # [[".","."], [".","."]] (mines=0)
+    layout = BoardGenerator.generate(rows=2, cols=2, mines=0, rng=random.Random(7))
+    assert layout.dimensions == (2, 2)
+    assert all(cell == "." for row in layout.cells for cell in row)
+
+    # WHEN HintComputer.compute is called on the mine layout
+    hint = HintComputer.compute(layout)
+
+    # THEN every safe cell counts zero neighbouring mines
+    assert hint.dimensions == (2, 2)
+    assert hint == Grid(2, 2, [["0", "0"], ["0", "0"]])
