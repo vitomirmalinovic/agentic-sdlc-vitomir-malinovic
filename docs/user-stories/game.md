@@ -964,3 +964,178 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 **Parent**: GAME-STORY-004
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist and run the win-detection tests, because win detection adds no new modules under `minesweeper/` or `tests/` — the transition lives inside the existing `GameEngine.apply` and is exercised by the existing `tests/game/test_engine.py`. Win detection introduces no data store (the win is an in-memory `GameState` transition only, already proven in-memory by GAME-INFRA-001.3) and no logging (the domain stays silent per chapter 8.4, already proven by GAME-INFRA-001.4), so no new INFRA work is required for GAME-STORY-004.
+
+---
+
+# GAME-STORY-005: Detect loss when a mine is revealed
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F7](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT the game to detect that I have revealed a mine immediately
+SO THAT the game ends with status `lost` without further moves
+
+Loss is defined as: a `Reveal` action targets a cell where `board.at(r, c) == "*"`.
+Loss detection runs inside `GameEngine.apply` as part of the same pure
+`(state, action) → state` transition; once the status is `lost`, the state is terminal.
+
+### SCENARIO 1: Revealing a mine sets status to `lost` and cascades nothing
+
+**Scenario ID**: GAME-STORY-005-S1
+
+**GIVEN**
+* A 2×2 `GameState` with mine at `(0,0)` and hint `Grid` `[["*","1"],["1","1"]]`
+* `(0,1)` is already `"revealed"`; `(1,0)` and `(1,1)` are `"hidden"`; `status == "playing"`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(0, 0))` is called (the mine cell)
+
+**THEN**
+* `next.visibility_at(0, 0) == "revealed"`
+* `next.status == "lost"`
+* `next.visibility_at(1, 0) == "hidden"` and `next.visibility_at(1, 1) == "hidden"` (no cascade on loss)
+* The original `state.status == "playing"` (input unchanged)
+
+### SCENARIO 2: Applying an action to an already-lost state is an idempotent no-op
+
+**Scenario ID**: GAME-STORY-005-S2
+
+**GIVEN**
+* A `GameState` from SCENARIO 1 after the mine reveal: `status == "lost"`, `(0,0)` `"revealed"`
+
+**WHEN**
+* `GameEngine.apply(lost_state, Reveal(1, 1))` is called (any further action)
+
+**THEN**
+* The returned state equals `lost_state` (terminal state, no further moves)
+* `next.status == "lost"` (status preserved, not reset)
+* `next.visibility_at(1, 1) == "hidden"` (the safe cell is not revealed)
+
+---
+
+## FE: N/A — loss detection is a pure domain concern
+
+**Parent**: GAME-STORY-005
+
+Loss detection is computed inside `GameEngine.apply` as part of the pure `(state, action) → state`
+transition: when a `Reveal` action targets a mine cell, the engine sets `status = "lost"` and returns
+the terminal state. The Presentation layer reads the returned `status` field and reacts (render the
+board, show a loss message, stop the loop, offer restart — CLI-STORY-004), but adds no
+loss-detection logic of its own. No FE sub-story exists for this story.
+
+---
+
+## GAME-BE-005.1: GameEngine.apply — loss detection on mine reveal
+
+**Parent**: GAME-STORY-005
+**Component**: GameEngine (`game/engine.py`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F7](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Q2.3 exact win/lose](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `GameEngine.apply` to set `status = "lost"` when a `Reveal` action targets a mine cell, and to treat a lost state as terminal
+SO THAT loss detection is an atomic, BDD-ready part of the pure `(state, action) → state` function (goals F7, Q2.3)
+
+### SCENARIO 1: Mine reveal — status transitions from `playing` to `lost`, no safe-cell cascade
+
+**Scenario ID**: GAME-BE-005.1-S1
+
+**GIVEN**
+* A 2×2 `GameState`: mine at `(0,0)`, hints `[["*","1"],["1","1"]]`
+* `(0,1)` is `"revealed"`; `(1,0)` and `(1,1)` are `"hidden"`; `status == "playing"`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(0, 0))`
+
+**THEN**
+* `next.visibility_at(0, 0) == "revealed"` (the mine cell itself)
+* `next.status == "lost"`
+* `next.visibility_at(1, 0) == "hidden"` and `next.visibility_at(1, 1) == "hidden"` (no cascade on loss)
+* No mine is auto-revealed anywhere else: `next.visibility_at` of any other cell is unchanged (on this board the mine at `(0,0)` is the only one, and it was the target)
+* `state.status == "playing"` (the input state is not mutated)
+* `GameEngine.apply` performs no I/O, writes no file, and uses no randomness
+
+### SCENARIO 2: Lost-state guard — apply on `status == "lost"` returns the same state
+
+**Scenario ID**: GAME-BE-005.1-S2
+
+**GIVEN**
+* The `GameState` from SCENARIO 1 after the mine reveal: `status == "lost"`, `(0,0)` `"revealed"`, safe cells `"hidden"`
+
+**WHEN**
+* `next = GameEngine.apply(lost_state, Reveal(1, 1))`
+
+**THEN**
+* `next == lost_state` (the returned state is equal to the input; the lost state is terminal)
+* `next.status == "lost"`
+* `next.visibility_at(1, 1) == "hidden"` (the safe cell is not revealed)
+
+**WHEN**
+* `next2 = GameEngine.apply(fresh_state, Reveal(0, 1))` on a non-lost 2×2 state (mine at `(0,0)`, all cells `"hidden"`, `status == "playing"`)
+
+**THEN**
+* `next2.status == "playing"` (revealing a safe cell that does not finish the board keeps the game running; loss does not fire on safe reveals)
+
+---
+
+## GAME-INFRA-005.1: Docker build — loss-detection module present in the image
+
+**Parent**: GAME-STORY-005
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+
+AS A Developer
+I WANT `docker build -t kata-tests .` to succeed with the loss-detection logic inside `game/engine.py` present in the image and only pytest as a dependency
+SO THAT the Docker image is a reproducible, self-contained test environment for the loss-detection path
+
+### SCENARIO 1: Docker build succeeds and loss-detection test files are present in the image
+
+**Scenario ID**: GAME-INFRA-005.1-S1
+
+**GIVEN**
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/game/engine.py` contains the loss-detection logic (status set to `"lost"` when a reveal targets a mine)
+* `tests/game/test_engine.py` contains the loss-detection scenarios (convention C6, mirrors `game/engine.py`)
+
+**WHEN**
+* `docker build -t kata-tests .` is run from the repo root
+
+**THEN**
+* The build exits with code `0`
+* `minesweeper/game/engine.py` is present inside the image at the expected path
+* `tests/game/test_engine.py` is present inside the image (convention C6)
+* No third-party runtime package beyond `pytest` is installed (the loss-detection logic uses only `minesweeper.game.state` and the standard library)
+
+---
+
+## GAME-INFRA-005.2–005.4: N/A — covered by GAME-STORY-001 INFRA stories (same Docker image, no new files, no new logging)
+
+**Parent**: GAME-STORY-005
+
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist and run the loss-detection tests, because loss detection adds no new modules under `minesweeper/` or `tests/` — the transition lives inside the existing `GameEngine.apply` and is exercised by the existing `tests/game/test_engine.py`. Loss detection introduces no data store (the lost status is an in-memory `GameState` transition only, already proven in-memory by GAME-INFRA-001.3) and no logging (the domain stays silent per chapter 8.4, already proven by GAME-INFRA-001.4), so no new INFRA work is required for GAME-STORY-005.
