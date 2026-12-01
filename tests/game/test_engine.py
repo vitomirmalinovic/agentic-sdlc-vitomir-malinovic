@@ -3,6 +3,7 @@
 import ast
 import importlib
 import importlib.util
+import logging
 from pathlib import Path
 
 import pytest
@@ -109,3 +110,28 @@ def test_game_infra_001_3_s1_given_initial_state_when_apply_then_no_file_written
                 assert not mod.startswith(
                     "minesweeper.presentation"
                 ), f"{py_file.name} imports from presentation"
+
+
+def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # GIVEN the 3x3 initial GameState with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN GameEngine.apply is called with caplog capturing at DEBUG level
+    with caplog.at_level(logging.DEBUG, logger="minesweeper.game.engine"):
+        GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN no log records are emitted by the engine (§8.4 — domain is silent)
+    engine_records = [
+        r for r in caplog.records if r.name.startswith("minesweeper.game.engine")
+    ]
+    assert (
+        len(engine_records) == 0
+    ), f"GameEngine must emit no log records; got: {engine_records}"
