@@ -167,3 +167,46 @@ def test_cli_story_002_s1_given_midgame_3x3_when_render_then_header_and_rows():
     grid_lines = lines[1:]
     assert len(grid_lines) == 3
     assert all(len(line) == 3 for line in grid_lines)
+
+
+def test_cli_story_002_s2_given_lost_and_won_states_when_render_then_mines_and_hints():
+    """Tests for CLI-STORY-002-S2: Renderer — lost and won states render."""
+    # GIVEN a lost 2x2 GameState: mine at (0,0) revealed, the three
+    # safe cells hidden, status "lost"
+    lost_board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    lost_hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    lost_visibility = (
+        ("revealed", "hidden"),
+        ("hidden", "hidden"),
+    )
+    lost_state = GameState(lost_board, lost_hints, lost_visibility, "lost")
+
+    # GIVEN a won 2x2 GameState: mine at (0,1) still hidden, all three
+    # safe cells revealed with hint "1", status "won"
+    won_board = Grid(rows=2, cols=2, cells=[[".", "*"], [".", "."]])
+    won_hints = Grid(rows=2, cols=2, cells=[["1", "*"], ["1", "1"]])
+    won_visibility = (
+        ("revealed", "hidden"),
+        ("revealed", "revealed"),
+    )
+    won_state = GameState(won_board, won_hints, won_visibility, "won")
+
+    # WHEN Renderer.render(lost_state) is called
+    lost_lines = Renderer.render(lost_state).splitlines()
+
+    # THEN the lost grid reads exactly ["*.", ".."] and the header
+    # shows "status: lost"
+    assert lost_lines[0] == "Minesweeper 2x2 · 1 mine · status: lost"
+    assert lost_lines[1] == "*."
+    assert lost_lines[2] == ".."
+    assert lost_lines[1:] == ["*.", ".."]
+
+    # WHEN Renderer.render(won_state) is called
+    won_lines = Renderer.render(won_state).splitlines()
+
+    # THEN the won grid reads exactly ["1.", "11"] and the header
+    # shows "status: won"
+    assert won_lines[0] == "Minesweeper 2x2 · 1 mine · status: won"
+    assert won_lines[1] == "1."
+    assert won_lines[2] == "11"
+    assert won_lines[1:] == ["1.", "11"]
