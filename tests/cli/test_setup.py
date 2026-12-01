@@ -95,3 +95,26 @@ def test_cli_be_001_1_s1_given_same_seed_when_new_game_twice_then_equal_states()
 
     # THEN the mine position differs from the seed-42 board
     assert other.board != state.board
+
+
+def test_cli_be_001_1_s2_given_factory_when_bad_config_then_domain_errors():
+    """Tests for CLI-BE-001.1: new_game — configuration errors."""
+    import pytest
+
+    from minesweeper.board.errors import InvalidBoardConfig
+
+    # GIVEN new_game imported from minesweeper.cli.setup
+    # WHEN 5 mines are requested on a 2x2 (4-cell) board
+    # THEN InvalidBoardConfig propagates unchanged from BoardGenerator
+    with pytest.raises(InvalidBoardConfig, match="mine count"):
+        new_game(2, 2, 5, 42)
+
+    # WHEN rows is zero (non-positive dimension)
+    # THEN ValueError names the offending dimension before the domain runs
+    with pytest.raises(ValueError, match="rows"):
+        new_game(0, 3, 1, 42)
+
+    # WHEN cols is negative
+    # THEN ValueError names the offending dimension before the domain runs
+    with pytest.raises(ValueError, match="cols"):
+        new_game(3, -1, 1, 42)
