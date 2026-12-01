@@ -1,0 +1,283 @@
+"""Tests for minesweeper/game/engine.py (GAME-BE-001.2 scenarios follow)."""
+
+import ast
+import importlib
+import importlib.util
+import logging
+from pathlib import Path
+
+import pytest
+
+from minesweeper.board.grid import Grid
+from minesweeper.board.hints import HintComputer
+from minesweeper.game.engine import CellOutOfBoundsError, GameEngine, Reveal
+from minesweeper.game.state import GameState
+
+
+def test_game_be_001_2_s1_given_initial_when_reveal_nonzero_hint_then_cell_revealed():
+    # GIVEN state = GameState.initial(board, hints) for the 3x3 board
+    # (mines at (0,0) and (2,2)), all cells hidden, status == "playing".
+    # The hint at (0,1) is "1" (non-zero, so no flood-fill).
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 1))
+    next_state = GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN next.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(0, 1) == "revealed"
+
+    # AND next.visibility_at(0, 0) == "hidden" and every other cell stays hidden
+    rows, cols = 3, 3
+    for r in range(rows):
+        for c in range(cols):
+            if (r, c) != (0, 1):
+                assert (
+                    next_state.visibility_at(r, c) == "hidden"
+                ), f"cell ({r},{c}) should be hidden"
+
+    # AND next.hints.at(0, 1) == "1" (the revealed cell's hint)
+    assert next_state.hints.at(0, 1) == "1"
+
+    # AND next.status == "playing"
+    assert next_state.status == "playing"
+
+    # AND next != state and state.visibility_at(0, 1) == "hidden"
+    # (the input state is unchanged — immutable transition)
+    assert next_state != state
+    assert state.visibility_at(0, 1) == "hidden"
+
+
+def test_game_be_001_2_s2_given_revealed_cell_when_reveal_again_then_noop():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(0,1)) → cell (0,1) is revealed
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(0, 1))
+    assert state1.visibility_at(0, 1) == "revealed"
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(0, 1)) (cell already revealed)
+    state2 = GameEngine.apply(state1, Reveal(0, 1))
+
+    # THEN state2 == state1 (equivalent state, no change)
+    assert state2 == state1
+
+    # AND no exception was raised (§8.2 idempotent action)
+    # (reaching here without an exception verifies this)
+
+    # AND status is still playing
+    assert state2.status == "playing"
+
+
+def test_game_infra_001_2_s2_given_mirror_when_discovered_then_engine_importable():
+    # GIVEN tests/game/test_engine.py mirrors minesweeper/game/engine.py (C6)
+    # WHEN pytest discovers this file inside the container
+    module = importlib.import_module("minesweeper.game.engine")
+
+    # THEN the mirrored module is importable from the collected test
+    assert module.__name__ == "minesweeper.game.engine"
+
+
+def test_game_infra_001_3_s2_given_full_test_run_when_apply_calls_then_no_scores_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GIVEN the container's file system has no scores file before the test run
+    monkeypatch.chdir(tmp_path)
+
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN several GameEngine.apply calls are made (simulating a game session)
+    state = GameEngine.apply(state, Reveal(0, 1))
+    state = GameEngine.apply(state, Reveal(0, 1))  # idempotent second call
+    state = GameEngine.apply(state, Reveal(1, 2))
+    state = GameEngine.apply(state, Reveal(0, 2))  # zero hint → flood-fill
+
+    # THEN no *.json or scores* file exists in the working directory
+    json_files = list(tmp_path.glob("**/*.json"))
+    scores_files = list(tmp_path.glob("**/scores*"))
+    assert json_files == [], f"Unexpected JSON files: {json_files}"
+    assert scores_files == [], f"Unexpected scores files: {scores_files}"
+
+    # AND docker run exits with code 0 (the test passes; no fatal error occurred)
+    assert state.status == "playing"
+
+
+def test_game_infra_001_3_s1_given_initial_state_when_apply_then_no_file_written(
+    tmp_path: Path,
+) -> None:
+    # GIVEN the 3x3 initial GameState with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # record file listing before the call
+    before = set(tmp_path.iterdir())
+
+    # WHEN GameEngine.apply is called (non-zero hint, no flood-fill)
+    next_state = GameEngine.apply(state, Reveal(0, 1))
+
+    # record file listing after the call
+    after = set(tmp_path.iterdir())
+
+    # THEN no file was created or written
+    assert before == after, "GameEngine.apply must not write any files"
+
+    # AND the returned GameState reflects the reveal in memory
+    assert next_state.visibility_at(0, 1) == "revealed"
+    assert next_state.status == "playing"
+
+    # AND the original state is unchanged (immutable transition)
+    assert state.visibility_at(0, 1) == "hidden"
+
+    # THEN static inspection: no game/ module imports pathlib, json, os,
+    # or anything from presentation (constraint C7)
+    game_pkg = Path(importlib.util.find_spec("minesweeper.game").origin).parent
+    forbidden_modules = {"pathlib", "json", "os"}
+    for py_file in game_pkg.glob("*.py"):
+        source = py_file.read_text()
+        tree = ast.parse(source, filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    assert (
+                        top not in forbidden_modules
+                    ), f"{py_file.name} imports forbidden module {alias.name!r}"
+                    assert not alias.name.startswith(
+                        "minesweeper.presentation"
+                    ), f"{py_file.name} imports from presentation"
+            elif isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                top = mod.split(".")[0]
+                assert (
+                    top not in forbidden_modules
+                ), f"{py_file.name} imports forbidden module {mod!r}"
+                assert not mod.startswith(
+                    "minesweeper.presentation"
+                ), f"{py_file.name} imports from presentation"
+
+
+def test_game_infra_001_4_s2_given_oob_reveal_when_harness_then_warning_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # GIVEN the 3x3 initial GameState with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # A minimal GameLoop-like harness: catches CellOutOfBoundsError, logs a
+    # WARNING to the CLI logger, and continues (does not re-raise).
+    # Fatal/unexpected exceptions are NOT caught here — they escape the harness
+    # and would cause pytest to report a failure (and docker run to exit non-zero,
+    # satisfying E6: "unexpected exception escapes all handlers → non-zero exit").
+    harness_logger = logging.getLogger("minesweeper.cli.game_loop")
+
+    raised = False
+
+    def run_harness(action: Reveal) -> None:
+        nonlocal raised
+
+        try:
+            GameEngine.apply(state, action)
+        except CellOutOfBoundsError as exc:
+            raised = True
+            harness_logger.warning("Invalid action — %s", exc)
+            # loop continues: no re-raise
+
+    # WHEN the harness is called with an out-of-bounds Reveal
+    with caplog.at_level(logging.WARNING, logger="minesweeper.cli.game_loop"):
+        run_harness(Reveal(5, 5))
+
+    # THEN CellOutOfBoundsError was raised inside apply (the harness caught it)
+    assert raised, "CellOutOfBoundsError should have been raised by GameEngine.apply"
+
+    # AND the harness emitted exactly one WARNING record (visible in docker run stderr)
+    warning_records = [
+        r
+        for r in caplog.records
+        if r.name == "minesweeper.cli.game_loop" and r.levelno == logging.WARNING
+    ]
+    assert (
+        len(warning_records) == 1
+    ), f"Expected 1 WARNING from the CLI harness; got: {warning_records}"
+    assert (
+        "5" in warning_records[0].message
+        or "out of bounds" in warning_records[0].message
+    )
+
+    # AND the harness did NOT crash (loop continues without exception)
+    # — verified implicitly by reaching this assertion without an unhandled exception
+
+
+def test_game_be_001_2_s3_given_oob_cell_when_reveal_then_domain_exception_raised():
+    # GIVEN the initial 3x3 GameState (mines at (0,0) and (2,2))
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN GameEngine.apply(state, Reveal(5, 5)) is called ((5,5) is out of bounds)
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(state, Reveal(5, 5))
+
+    # THEN no new GameState is returned (the with-block ensures the exception
+    # was raised before any return value could be captured)
+
+    # AND the original state is unchanged
+    assert state.status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert (
+                state.visibility_at(r, c) == "hidden"
+            ), f"state must be unchanged at ({r},{c})"
+
+
+def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # GIVEN the 3x3 initial GameState with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN GameEngine.apply is called with caplog capturing at DEBUG level
+    with caplog.at_level(logging.DEBUG, logger="minesweeper.game.engine"):
+        GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN no log records are emitted by the engine (§8.4 — domain is silent)
+    engine_records = [
+        r for r in caplog.records if r.name.startswith("minesweeper.game.engine")
+    ]
+    assert (
+        len(engine_records) == 0
+    ), f"GameEngine must emit no log records; got: {engine_records}"

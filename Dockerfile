@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 2. Source and tests change most often, so they are copied last.
 COPY pyproject.toml .
+COPY Dockerfile .
 COPY .pre-commit-config.yaml .
 COPY .github/workflows/ci.yml .github/workflows/ci.yml
 COPY scripts/hooks/docker-test.sh scripts/hooks/docker-test.sh
@@ -23,4 +24,4 @@ RUN useradd --create-home kata
 USER kata
 
 # Default command: run the whole test suite.
-CMD ["python", "-m", "pytest", "tests/", "-v", "--tb=short", "-p", "no:cacheprovider"]
+CMD ["python", "-m", "pytest", "tests/"]
