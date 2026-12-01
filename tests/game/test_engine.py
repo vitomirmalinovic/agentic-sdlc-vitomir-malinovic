@@ -808,3 +808,31 @@ def test_game_be_004_1_s2_given_all_hidden_when_reveal_one_safe_then_playing():
     # AND state.status == "playing" (the input state is unchanged)
     assert state.status == "playing"
     assert state.visibility_at(0, 1) == "hidden"
+
+
+def test_game_be_004_1_s4_given_flagged_safe_when_reveal_then_overrides_flag_wins():
+    # GIVEN a 2x2 GameState: mine at (0,0), hints [["*","1"],["1","1"]].
+    # (0,1) and (1,0) are "revealed"; (1,1) is "flagged"; status == "playing".
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "flagged")),
+        status="playing",
+    )
+    assert state.visibility_at(1, 1) == "flagged"
+
+    # WHEN next = GameEngine.apply(state, Reveal(1, 1)) on the flagged cell
+    next_state = GameEngine.apply(state, Reveal(1, 1))
+
+    # THEN next.visibility_at(1, 1) == "revealed" (reveal overrides the flag)
+    assert next_state.visibility_at(1, 1) == "revealed"
+
+    # AND next.status == "won" (all three safe cells are now "revealed")
+    assert next_state.status == "won"
+
+    # AND the mine stays hidden and the input state is unchanged
+    assert next_state.visibility_at(0, 0) == "hidden"
+    assert state.visibility_at(1, 1) == "flagged"
+    assert state.status == "playing"
