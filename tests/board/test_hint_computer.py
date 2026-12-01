@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from minesweeper.board import hints
+from minesweeper.board.errors import InvalidBoardConfig
 from minesweeper.board.grid import Grid
 from minesweeper.board.hints import HintComputer
 
@@ -75,6 +76,60 @@ def test_board_be_002_1_s2b_given_layout_when_computed_then_input_grid_unchanged
     for r in range(3):
         for c in range(3):
             assert layout.at(r, c) == original[r][c]
+
+
+def test_board_be_002_1_s3a_given_eight_surrounding_mines_when_computed_then_count_8():
+    # GIVEN a 3x3 layout with mines at all eight non-centre cells
+    layout = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "*"], ["*", ".", "*"], ["*", "*", "*"]],
+    )
+
+    # WHEN the hint field is computed
+    hint = HintComputer.compute(layout)
+
+    # THEN the centre counts all eight mine neighbours and mines stay "*"
+    assert hint.at(1, 1) == "8"
+    assert hint == Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "*"], ["*", "8", "*"], ["*", "*", "*"]],
+    )
+
+
+def test_board_be_002_1_s3b_given_invalid_cell_value_when_computed_then_raises():
+    # GIVEN a 3x3 layout Grid containing a cell value "X"
+    layout = Grid(
+        rows=3,
+        cols=3,
+        cells=[["X", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+
+    # WHEN the hint field is computed
+    # THEN InvalidBoardConfig is raised and no hint Grid is returned
+    with pytest.raises(InvalidBoardConfig):
+        HintComputer.compute(layout)
+
+
+def test_board_be_002_1_s3c_given_2x4_rectangle_when_computed_then_exact_hints():
+    # GIVEN a non-square 2x4 layout (probe for row/col indexing bugs)
+    layout = Grid(
+        rows=2,
+        cols=4,
+        cells=[[".", "*", ".", "."], [".", ".", ".", "."]],
+    )
+
+    # WHEN the hint field is computed
+    hint = HintComputer.compute(layout)
+
+    # THEN the rectangular hint field is exact, every cell accounted for
+    assert hint.dimensions == (2, 4)
+    assert hint == Grid(
+        rows=2,
+        cols=4,
+        cells=[["1", "*", "1", "0"], ["1", "1", "1", "0"]],
+    )
 
 
 def test_board_be_002_1_s2c_given_hints_module_when_scanned_then_no_bad_imports():
