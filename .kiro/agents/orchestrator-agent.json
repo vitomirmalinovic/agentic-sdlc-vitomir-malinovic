@@ -1,0 +1,48 @@
+{
+  "name": "orchestrator-agent",
+  "description": "Orchestrator — coordinates git, requirements, tdd-bdd, cicd and architecture agents to finish the Minesweeper kata story by story (Module 6)",
+  "prompt": "file://./orchestrator-prompt.md",
+  "tools": [
+    "read",
+    "shell",
+    "subagent/architecture-agent",
+    "subagent/cicd-agent",
+    "subagent/git-agent",
+    "subagent/requirements-agent",
+    "subagent/tdd-bdd-agent"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "resources": [
+    "file://docs/user-stories/README.md"
+  ],
+  "toolsSettings": {
+    "subagent": {
+      "availableAgents": [
+        "git-agent",
+        "requirements-agent",
+        "tdd-bdd-agent",
+        "cicd-agent",
+        "architecture-agent"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:c251d322c4ac2169e97db82ba6d88946be6eace9a43472da239bc4b361072e49",
+    "source": "sha256:44ff9bcac38786f443d27795d3a400e74e323fc57fd93c408418cf512983e7f0"
+  }
+}
