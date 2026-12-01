@@ -14,6 +14,45 @@ from minesweeper.game.engine import GameEngine, Reveal
 from minesweeper.game.state import GameState
 
 
+def test_game_be_001_2_s1_given_initial_when_reveal_nonzero_hint_then_cell_revealed():
+    # GIVEN state = GameState.initial(board, hints) for the 3x3 board
+    # (mines at (0,0) and (2,2)), all cells hidden, status == "playing".
+    # The hint at (0,1) is "1" (non-zero, so no flood-fill).
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 1))
+    next_state = GameEngine.apply(state, Reveal(0, 1))
+
+    # THEN next.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(0, 1) == "revealed"
+
+    # AND next.visibility_at(0, 0) == "hidden" and every other cell stays hidden
+    rows, cols = 3, 3
+    for r in range(rows):
+        for c in range(cols):
+            if (r, c) != (0, 1):
+                assert (
+                    next_state.visibility_at(r, c) == "hidden"
+                ), f"cell ({r},{c}) should be hidden"
+
+    # AND next.hints.at(0, 1) == "1" (the revealed cell's hint)
+    assert next_state.hints.at(0, 1) == "1"
+
+    # AND next.status == "playing"
+    assert next_state.status == "playing"
+
+    # AND next != state and state.visibility_at(0, 1) == "hidden"
+    # (the input state is unchanged — immutable transition)
+    assert next_state != state
+    assert state.visibility_at(0, 1) == "hidden"
+
+
 def test_game_infra_001_2_s2_given_mirror_when_discovered_then_engine_importable():
     # GIVEN tests/game/test_engine.py mirrors minesweeper/game/engine.py (C6)
     # WHEN pytest discovers this file inside the container
