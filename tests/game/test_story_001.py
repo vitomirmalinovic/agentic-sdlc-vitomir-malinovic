@@ -3,7 +3,7 @@
 import pytest
 
 from minesweeper.board.grid import Grid
-from minesweeper.game.engine import GameEngine, Reveal
+from minesweeper.game.engine import CellOutOfBoundsError, GameEngine, Reveal
 from minesweeper.game.state import GameState
 
 
@@ -70,3 +70,19 @@ def test_game_story_001_s2_given_revealed_cell_when_reveal_again_then_noop(
     # AND no exception was raised (idempotent action, §8.2)
     # AND status remains "playing"
     assert next_state.status == "playing"
+
+
+def test_game_story_001_s3_given_oob_cell_when_reveal_then_domain_exception(
+    initial_3x3_state: GameState,
+):
+    # GIVEN the initial 3x3 GameState (mines at (0,0) and (2,2))
+    state = initial_3x3_state
+
+    # WHEN GameEngine.apply is called with Reveal(5, 5) — outside the 3x3 board
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(state, Reveal(5, 5))
+
+    # THEN no new GameState is returned (exception propagates)
+    # AND the original state is unchanged
+    assert state.visibility_at(0, 0) == "hidden"
+    assert state.status == "playing"
