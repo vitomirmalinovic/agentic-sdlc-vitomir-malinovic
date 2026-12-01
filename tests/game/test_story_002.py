@@ -61,3 +61,54 @@ def test_game_story_002_s1_given_zero_region_when_reveal_then_cascade_and_fronti
 
     # AND the original state is unchanged (immutability)
     assert state.visibility_at(2, 1) == "hidden"
+
+
+def test_game_story_002_s2_given_isolated_zero_when_reveal_then_self_and_frontier():
+    # GIVEN an initial GameState for the 3x3 board with mines at (0,0) and (2,2)
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    # AND the hint Grid is [["*","1","0"], ["1","2","1"], ["0","1","*"]]
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # AND every cell is hidden and status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert state.visibility_at(r, c) == "hidden"
+    assert state.status == "playing"
+
+    # WHEN GameEngine.apply(state, Reveal(0, 2)) is called
+    # (cell (0,2) has hint "0"; its neighbours (0,1), (1,1), (1,2) have non-zero hints)
+    next_state = GameEngine.apply(state, Reveal(0, 2))
+
+    # THEN the zero cell itself is revealed
+    assert next_state.visibility_at(0, 2) == "revealed"
+
+    # AND its frontier neighbours are revealed
+    assert next_state.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND exactly four cells are revealed in total
+    revealed_count = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if next_state.visibility_at(r, c) == "revealed"
+    )
+    assert revealed_count == 4
+
+    # AND every other cell stays hidden (including (1,0), (2,0), (2,1))
+    assert next_state.visibility_at(1, 0) == "hidden"
+    assert next_state.visibility_at(2, 0) == "hidden"
+    assert next_state.visibility_at(2, 1) == "hidden"
+
+    # AND status remains "playing"
+    assert next_state.status == "playing"
