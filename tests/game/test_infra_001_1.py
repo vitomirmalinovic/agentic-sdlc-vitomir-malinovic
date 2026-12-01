@@ -1,27 +1,16 @@
 """Tests for GAME-INFRA-001.1: Docker build with game modules in the image."""
 
-import ast
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+from tests.game.helpers import imported_roots
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GAME_DIR = REPO_ROOT / "minesweeper" / "game"
 
 IMPORT_COMMAND = "import minesweeper.game.state; import minesweeper.game.engine"
-
-
-def _imported_modules(module_path: Path) -> set[str]:
-    """Top-level module names imported by the module at module_path."""
-    tree = ast.parse(module_path.read_text())
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module)
-    return names
 
 
 def test_game_infra_001_1_s2_given_image_when_import_command_then_stdlib_only():
@@ -48,7 +37,7 @@ def test_game_infra_001_1_s2_given_image_when_import_command_then_stdlib_only():
     # (no third-party import anywhere in the Game context)
     union: set[str] = set()
     for module_path in (GAME_DIR / "state.py", GAME_DIR / "engine.py"):
-        for name in _imported_modules(module_path):
+        for name in imported_roots(module_path):
             root = name.split(".")[0]
             assert root in sys.stdlib_module_names or root == "minesweeper"
             union.add(root)
