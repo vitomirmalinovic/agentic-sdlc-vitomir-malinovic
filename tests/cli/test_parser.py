@@ -126,3 +126,42 @@ def test_cli_story_003_s1_given_parser_when_reveal_cmds_then_reveal_actions():
     _assert_reveal(a, 1, 1)
     _assert_reveal(b, 1, 1)
     _assert_reveal(c, 0, 0)
+
+
+def test_cli_story_003_s2a_given_flag_cmds_when_parsed_then_flag_actions():
+    """Tests for CLI-STORY-003: CommandParser — flag commands (S2, WHEN/THEN 1)."""
+
+    # GIVEN CommandParser.parse and Flag(row, col) in the engine
+
+    # WHEN flag commands are parsed (full verb and alias)
+    full = CommandParser.parse("flag 2 3")
+    alias = CommandParser.parse("f 2 3")
+
+    # THEN both return exactly Flag(2, 3) — type, row, and col
+    _assert_flag(full, 2, 3)
+    _assert_flag(alias, 2, 3)
+
+
+def test_cli_story_003_s2b_given_bad_cmds_when_parsed_then_command_parse_error():
+    """Tests for CLI-STORY-003: CommandParser — malformed commands (S2, WHEN/THEN 2)."""
+
+    # GIVEN CommandParser.parse never raises on player input (Q5.1)
+
+    # WHEN unknown, non-integer, and wrong-arity commands are parsed
+    unknown = CommandParser.parse("move 1 1")
+    non_int = CommandParser.parse("reveal a b")
+    arity = CommandParser.parse("reveal 1")
+
+    # THEN each returns a CommandParseError value — no exception escapes
+    assert isinstance(unknown, CommandParseError)
+    assert isinstance(non_int, CommandParseError)
+    assert isinstance(arity, CommandParseError)
+
+    # THEN the unknown verb message is exactly "unknown command: 'move'"
+    assert unknown.message == "unknown command: 'move'"
+
+    # THEN the non-integer rejection names the offending token 'a'
+    assert "'a'" in non_int.message
+
+    # THEN the wrong-arity message states the expected arity
+    assert "two integer arguments" in arity.message
