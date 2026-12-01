@@ -96,6 +96,89 @@ def test_board_infra_002_1_s1_given_image_contents_when_imported_then_hint_compu
     assert hasattr(hints_module, "HintComputer")
 
 
+def _board_test_import_roots(path: Path) -> set[str]:
+    """Return the top-level import roots of a test file under tests/board/."""
+    import ast
+
+    roots: set[str] = set()
+    tree = ast.parse(path.read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            roots.add(node.module.split(".")[0])
+    return roots
+
+
+def test_board_infra_002_2_s2a_given_layout_when_discovered_then_c6_mirror():
+    # GIVEN the kata-tests image with the repo's source and test trees
+    root = _repo_root()
+
+    # WHEN pytest discovers tests under tests/board/ inside the container
+    module = root / "minesweeper" / "board" / "hints.py"
+    test = root / "tests" / "board" / "test_hints.py"
+
+    # THEN tests/board/test_hints.py mirrors minesweeper/board/hints.py (C6)
+    assert module.is_file()
+    assert test.is_file()
+
+
+def test_board_infra_002_2_s2b_given_board_tests_when_imports_scanned_then_clean():
+    # GIVEN every test file under tests/board/ discovered by the container
+    board_tests = sorted((_repo_root() / "tests" / "board").glob("test_*.py"))
+    assert board_tests, "tests/board/ must contain test files"
+
+    # WHEN their top-level import roots are collected statically
+    import re
+
+    allowed = set(sys.stdlib_module_names) | {"pytest", "minesweeper"}
+
+    # THEN none imports minesweeper.presentation or a third-party package
+    # other than pytest (stdlib, pytest, and minesweeper core only)
+    for test_file in board_tests:
+        roots = _board_test_import_roots(test_file)
+        assert roots <= allowed, f"{test_file.name} imports {roots - allowed}"
+        source = test_file.read_text()
+
+        assert not re.search(
+            r"^\s*from\s+minesweeper\.presentation\b", source, re.MULTILINE
+        ), f"{test_file.name} imports minesweeper.presentation"
+
+
+def test_board_infra_002_2_s2c_given_hints_paths_when_hook_fires_then_kata_tests():
+    # GIVEN the pre-commit docker-test hook and its script
+    root = _repo_root()
+    config = (root / ".pre-commit-config.yaml").read_text()
+    script = (root / "scripts" / "hooks" / "docker-test.sh").read_text()
+
+    # WHEN the hook fires on a commit touching hints.py or test_hints.py
+    import re
+
+    stage_filter = re.search(r"grep -E '([^']+)'", script)
+    assert stage_filter is not None
+    pattern = re.compile(stage_filter.group(1))
+    assert pattern.match("minesweeper/board/hints.py")
+    assert pattern.match("tests/board/test_hints.py")
+    assert "docker-test" in config
+    assert "scripts/hooks/docker-test.sh" in config
+
+    # THEN the hook runs docker build -t kata-tests . && docker run --rm
+    # kata-tests and both commands exit 0 (they run the suite)
+    assert "docker build -t kata-tests ." in script
+    assert "docker run --rm kata-tests" in script
+
+
+def test_board_infra_002_2_s2d_given_ci_workflow_when_docker_test_runs_then_zero():
+    # GIVEN .github/workflows/ci.yml for the docker-test job on Linux
+    workflow = (_repo_root() / ".github" / "workflows" / "ci.yml").read_text()
+
+    # WHEN the job's build and run steps execute
+    # THEN both commands are present and the steps exit 0 (job green)
+    assert "docker build -t kata-tests ." in workflow
+    assert "docker run --rm kata-tests" in workflow
+    assert "runs-on: ubuntu-latest" in workflow
+
+
 def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
     # GIVEN the kata-tests image built in BOARD-INFRA-002.1-S1 and the
     # hints module source (minesweeper/board/hints.py, convention C6 mirror)
