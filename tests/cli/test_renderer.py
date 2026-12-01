@@ -1,5 +1,7 @@
 """Tests for CLI-INFRA-002.1: Renderer — render the game state to text."""
 
+import io
+
 from minesweeper.board.grid import Grid
 from minesweeper.cli.renderer import Renderer
 from minesweeper.game.state import GameState
@@ -113,3 +115,27 @@ def test_cli_be_002_1_s2_given_equal_states_when_render_then_pure_and_complete(
     grid_lines = text_a.splitlines()[1:]
     assert len(grid_lines) == 3
     assert all(len(line) == 3 for line in grid_lines)
+
+
+def test_cli_fe_002_1_s1_given_midgame_state_when_print_board_then_exact_text(
+    capsys,
+):
+    """Tests for CLI-FE-002.1-S1: Renderer — print the rendered board."""
+    # GIVEN the mid-game 3x3 state of CLI-STORY-002-S1
+    state = _midgame_state()
+    expected = Renderer.render(state) + "\n"
+
+    # WHEN print_board writes to an explicit io.StringIO stream
+    stream = io.StringIO()
+    Renderer.print_board(state, out=stream)
+
+    # THEN the capture equals render(state) plus exactly one trailing newline
+    assert stream.getvalue() == expected
+
+    # WHEN print_board is called with the default stdout (capsys active)
+    Renderer.print_board(state)
+
+    # THEN exactly the rendered text (plus the trailing newline) is printed
+    captured = capsys.readouterr()
+    assert captured.out == expected
+    assert captured.err == ""

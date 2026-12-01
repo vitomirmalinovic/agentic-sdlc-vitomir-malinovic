@@ -42,6 +42,11 @@ class Renderer:
         return "\n".join(lines)
 
     @staticmethod
-    def print_board(state: GameState, out: "sys.stdout | object" = sys.stdout) -> None:
-        """Write the rendered board (plus a trailing newline) to ``out``."""
-        out.write(Renderer.render(state) + "\n")
+    def print_board(state: GameState, out: "object | None" = None) -> None:
+        """Write the rendered board (plus a trailing newline) to ``out``.
+
+        ``out`` defaults to the current ``sys.stdout``, resolved at call
+        time so that pytest's ``capsys`` substitution is honoured.
+        """
+        target = sys.stdout if out is None else out
+        target.write(Renderer.render(state) + "\n")
