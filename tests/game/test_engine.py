@@ -1128,3 +1128,28 @@ def test_game_be_005_1_s2b_given_fresh_state_when_reveal_safe_then_playing() -> 
     # and no loss fires)
     assert next2.status == "playing"
     assert next2.visibility_at(0, 1) == "revealed"
+
+
+def test_game_story_005_s2_given_state_lost_when_reveal_safe_then_noop() -> None:
+    # GIVEN the GameState after the SCENARIO 1 mine reveal: 2x2 board, mine
+    # at (0,0) revealed, status "lost"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    lost_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN GameEngine.apply(lost_state, Reveal(1, 1)) — any further action
+    next_state = GameEngine.apply(lost_state, Reveal(1, 1))
+
+    # THEN the returned state equals lost_state (terminal state, no move)
+    assert next_state == lost_state
+
+    # AND next.status == "lost" (status preserved, not reset)
+    assert next_state.status == "lost"
+
+    # AND next.visibility_at(1, 1) == "hidden" (safe cell not revealed)
+    assert next_state.visibility_at(1, 1) == "hidden"
