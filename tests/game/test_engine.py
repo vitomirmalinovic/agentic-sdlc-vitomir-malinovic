@@ -888,3 +888,50 @@ def test_game_story_004_s1_given_last_safe_hidden_when_reveal_then_won():
     # AND the original state.status == "playing" (input unchanged)
     assert state.status == "playing"
     assert state.visibility_at(1, 1) == "hidden"
+
+
+def test_game_story_004_s2_given_cascade_when_reveal_zero_then_all_safe_won():
+    # GIVEN a 3x3 GameState with a single mine at (2,2) and hint Grid
+    # [["0","0","0"],["0","1","1"],["0","1","*"]]; every cell is "hidden"
+    # and status == "playing".
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[[".", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["0", "0", "0"], ["0", "1", "1"], ["0", "1", "*"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+    assert state.status == "playing"
+
+    # WHEN GameEngine.apply(state, Reveal(0, 0)) — cell (0,0) has hint "0"
+    next_state = GameEngine.apply(state, Reveal(0, 0))
+
+    # THEN the flood-fill cascade reveals all 8 safe cells in one transition
+    safe_cells = {
+        (0, 0),
+        (0, 1),
+        (0, 2),
+        (1, 0),
+        (1, 1),
+        (1, 2),
+        (2, 0),
+        (2, 1),
+    }
+    for r, c in safe_cells:
+        assert (
+            next_state.visibility_at(r, c) == "revealed"
+        ), f"cell ({r},{c}) should be revealed by the cascade"
+
+    # AND next.status == "won" (all safe cells revealed by the cascade)
+    assert next_state.status == "won"
+
+    # AND the mine is not revealed
+    assert next_state.visibility_at(2, 2) == "hidden"
+
+    # AND the original state.status == "playing" (input unchanged)
+    assert state.status == "playing"
+    assert state.visibility_at(0, 0) == "hidden"
