@@ -419,3 +419,306 @@ SO THAT the `docker run` log stays noise-free and a bad action never crashes the
 
 **THEN**
 * `docker run --rm kata-tests` exits with a non-zero code (E6) and the exception traceback is visible in the `docker run` terminal output on stderr
+
+---
+
+# GAME-STORY-002: Flood-fill cascade when revealing a zero
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Testability/Determinism, Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Game context](../../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action, domain invariant raises](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — defense in depth (bounds)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism (Q1.3 BDD-ready transition)](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Flood-fill, Frontier, Hint, Reveal, Neighbour](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action, Reveal](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT revealing a hidden safe cell whose hint is 0 to automatically reveal its neighbours, cascading through the connected zero region and stopping at the frontier of non-zero hint cells
+SO THAT I do not have to click every cell of an empty area by hand and the board opens in one move
+
+The cascade is defined by the glossary: flood-fill reveals the zero cell, then recurses into its 8-neighbours, revealing every `0` cell and stopping at non-zero hint cells (the frontier); it never reveals a mine. Win detection is not part of this story (GAME-STORY-004); the status stays `playing` unless a mine is revealed (GAME-STORY-005).
+
+### SCENARIO 1: Revealing a zero cascades through the connected zero region and its frontier
+
+**Scenario ID**: GAME-STORY-002-S1
+
+**GIVEN**
+* An initial `GameState` for a 3x3 board with mines at `(0,0)` and `(0,1)`
+* The hint `Grid` for that board is `[["*","*","1"], ["2","2","1"], ["0","0","0"]]` (the bottom row is all zeros)
+* Every cell is `hidden` and `status == "playing"`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(2, 1))` is called (cell `(2,1)` is safe with hint `0`)
+
+**THEN**
+* The returned `GameState` has the connected zero region revealed: `visibility_at(2, 0) == "revealed"`, `visibility_at(2, 1) == "revealed"`, `visibility_at(2, 2) == "revealed"`
+* The frontier cells are revealed: `visibility_at(1, 0) == "revealed"`, `visibility_at(1, 1) == "revealed"`, `visibility_at(1, 2) == "revealed"`
+* Six cells are revealed in total; `next.hints.at(1, 1) == "2"` is available for display
+* `next.visibility_at(0, 2) == "hidden"` (the safe cell `(0,2)` is not adjacent to the zero region, so it stays hidden)
+* `next.status == "playing"` (win detection is GAME-STORY-004)
+* The original `state` is unchanged: `state.visibility_at(2, 1) == "hidden"`
+
+### SCENARIO 2: A single zero reveals only itself and its frontier
+
+**Scenario ID**: GAME-STORY-002-S2
+
+**GIVEN**
+* An initial `GameState` for the 3x3 board with mines at `(0,0)` and `(2,2)` and hint `Grid` `[["*","1","0"], ["1","2","1"], ["0","1","*"]]`
+* Every cell is `hidden` and `status == "playing"`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(0, 2))` is called (cell `(0,2)` is safe with hint `0`; its neighbours `(0,1)`, `(1,1)`, `(1,2)` all have non-zero hints)
+
+**THEN**
+* The zero cell is revealed: `visibility_at(0, 2) == "revealed"`
+* Its frontier neighbours are revealed: `visibility_at(0, 1) == "revealed"`, `visibility_at(1, 1) == "revealed"`, `visibility_at(1, 2) == "revealed"`
+* Exactly four cells are revealed; every other cell (including `(1,0)`, `(2,0)`, `(2,1)`) stays `hidden`
+* `next.status == "playing"`
+
+### SCENARIO 3: Mines are never revealed by the cascade; an out-of-bounds reveal still raises
+
+**Scenario ID**: GAME-STORY-002-S3
+
+**GIVEN**
+* The initial `GameState` of SCENARIO 1 (mines at `(0,0)` and `(0,1)`, bottom row all zeros)
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(2, 1))` runs the cascade, and the mine cells `(0,0)` and `(0,1)` are direct neighbours of the revealed frontier cells `(1,0)` and `(1,1)`
+
+**THEN**
+* `next.visibility_at(0, 0) == "hidden"` and `next.visibility_at(0, 1) == "hidden"` (mines are never revealed by flood-fill, glossary §12.1)
+* `next.status == "playing"` (no mine revealed, so no loss)
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(3, 3))` is called (`(3,3)` is outside the 3x3 board)
+
+**THEN**
+* A domain exception (`CellOutOfBounds`) is raised, no new `GameState` is returned, and the original `state` is unchanged
+
+---
+
+## FE: N/A — the flood-fill cascade is a pure domain concern
+
+**Parent**: GAME-STORY-002
+
+The flood-fill transition `(state, Reveal(r,c)) → state` is pure domain logic in `GameEngine`: the cascade reads only the `GameState` (hints, visibility) and computes the next `GameState`. The Presentation layer has no distinct behavior for a cascade — the reveal command is parsed by CLI-STORY-003, applied by the GameLoop of CLI-STORY-004, and the enlarged revealed region is drawn cell by cell by the Renderer of CLI-STORY-002, exactly as for a single-cell reveal. No FE sub-story exists for this story.
+
+---
+
+## GAME-BE-002.1: GameEngine.apply — flood-fill cascade from zero-hint cells
+
+**Parent**: GAME-STORY-002
+**Component**: GameEngine (`game/engine.py`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Game context — GameEngine](../../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Flood-fill, Frontier](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, Action, Reveal](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `GameEngine.apply(state, Reveal(r, c))` to run a flood-fill when the revealed safe cell has hint `0`, cascading through the connected zero region
+SO THAT the cascade is a pure, deterministic, BDD-ready part of the `(state, action) → state` transition (goal F4)
+
+### SCENARIO 1: A multi-cell zero region is revealed in one transition
+
+**Scenario ID**: GAME-BE-002.1-S1
+
+**GIVEN**
+* `state = GameState.initial(board, hints)` for a 3x3 board with mines at `(0,0)` and `(0,1)` and hints `[["*","*","1"], ["2","2","1"], ["0","0","0"]]`, all cells `hidden`, `status == "playing"`
+* The hint at `(2,1)` is `"0"`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(2, 1))`
+
+**THEN**
+* The zero region `{(2,0), (2,1), (2,2)}` is fully revealed: `next.visibility_at(2, 0) == "revealed"`, `next.visibility_at(2, 1) == "revealed"`, `next.visibility_at(2, 2) == "revealed"`
+* The frontier `{(1,0), (1,1), (1,2)}` is revealed: `next.visibility_at(1, 0) == "revealed"`, `next.visibility_at(1, 1) == "revealed"`, `next.visibility_at(1, 2) == "revealed"`
+* `next.visibility_at(0, 2) == "hidden"` (safe cell outside the region and the frontier)
+* `next.status == "playing"`
+* `next != state` and `state.visibility_at(2, 1) == "hidden"` (input unchanged)
+* `GameEngine.apply` performs no I/O and uses no random source (the cascade is deterministic: same state and action, same revealed set)
+
+### SCENARIO 2: A zero with no zero neighbours reveals itself plus its frontier only
+
+**Scenario ID**: GAME-BE-002.1-S2
+
+**GIVEN**
+* The 3x3 `GameState` with mines at `(0,0)` and `(2,2)` and hints `[["*","1","0"], ["1","2","1"], ["0","1","*"]]`, all cells `hidden`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(0, 2))` (hint of `(0,2)` is `"0"`; neighbours `(0,1)="1"`, `(1,1)="2"`, `(1,2)="1"`)
+
+**THEN**
+* Exactly four cells are revealed: `(0,2)`, `(0,1)`, `(1,1)`, `(1,2)`; all other six cells (including `(1,0)`, `(2,0)`, `(2,1)`, `(2,2)`) remain `hidden`
+* `next.hints.at(0, 2) == "0"`, `next.hints.at(1, 1) == "2"`
+* `next.status == "playing"`
+
+### SCENARIO 3: Re-revealing an already-cascaded cell is a no-op; out-of-bounds raises
+
+**Scenario ID**: GAME-BE-002.1-S3
+
+**GIVEN**
+* `state1 = GameEngine.apply(initial, Reveal(2, 1))` on the SCENARIO 1 board (six cells already revealed)
+
+**WHEN**
+* `state2 = GameEngine.apply(state1, Reveal(2, 1))` is called again (the zero cell is already `revealed`)
+
+**THEN**
+* `state2 == state1` (no re-processing of revealed cells; §8.2 idempotent action, no exception raised)
+* The same holds for a frontier cell: `GameEngine.apply(state1, Reveal(1, 1))` returns a state equal to `state1`
+
+**WHEN**
+* `GameEngine.apply(initial, Reveal(5, 5))` is called on the 3x3 board
+
+**THEN**
+* `CellOutOfBounds` is raised and no `GameState` is returned; the input state is unchanged
+
+---
+
+## GAME-BE-002.2: Frontier stops the cascade; mines are never revealed
+
+**Parent**: GAME-STORY-002
+**Component**: GameEngine (`game/engine.py`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Game context — GameEngine](../../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — flood-fill stops at non-zero counts](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — domain invariants inside the core](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.3 Input Validation — bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (cascade boundary)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Frontier, Mine, Neighbour](../../architecture/12-glossary.md#121-domain-terms-the-game)
+
+AS A Developer
+I WANT the cascade to stop at frontier cells (revealed, non-zero hint, no further recursion) and to leave every mine hidden
+SO THAT flood-fill never terminates the game by revealing a mine and the revealed set is exactly the zero region plus its frontier
+
+### SCENARIO 1: The frontier is revealed but does not cascade further
+
+**Scenario ID**: GAME-BE-002.2-S1
+
+**GIVEN**
+* The SCENARIO 1 board (mines at `(0,0)`, `(0,1)`; hints `[["*","*","1"], ["2","2","1"], ["0","0","0"]]`) with all cells `hidden`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(2, 1))`
+
+**THEN**
+* The frontier cell `(1,2)` (hint `"1"`, neighbour of zero `(2,2)`) is `revealed`
+* The cascade stops there: `(0,2)`, the safe non-frontier neighbour of `(1,2)`, stays `hidden` (`next.visibility_at(0, 2) == "hidden"`)
+* The revealed set is exactly `{(2,0), (2,1), (2,2), (1,0), (1,1), (1,2)}` — six cells, no more
+* `next.status == "playing"`
+
+### SCENARIO 2: Mines adjacent to the frontier stay hidden
+
+**Scenario ID**: GAME-BE-002.2-S2
+
+**GIVEN**
+* The same `GameState` (mines at `(0,0)` and `(0,1)`; the frontier cells `(1,0)` and `(1,1)` are direct neighbours of both mines)
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(2, 1))`
+
+**THEN**
+* `next.visibility_at(0, 0) == "hidden"` and `next.visibility_at(0, 1) == "hidden"` (both mines hidden despite bordering the frontier)
+* `next.status == "playing"` (no mine revealed, no loss)
+* `next.hints.at(0, 0) == "*"` and `next.hints.at(0, 1) == "*"` (mine cells keep their `*` hint)
+
+### SCENARIO 3: Already-revealed cells are not re-processed during a later cascade
+
+**Scenario ID**: GAME-BE-002.2-S3
+
+**GIVEN**
+* `state1 = GameEngine.apply(initial, Reveal(0, 2))` on the GAME-STORY-001 board (mines `(0,0)`, `(2,2)`; hints `[["*","1","0"], ["1","2","1"], ["0","1","*"]]`), so `(0,2)`, `(0,1)`, `(1,1)`, `(1,2)` are `revealed`
+
+**WHEN**
+* `state2 = GameEngine.apply(state1, Reveal(2, 0))` is called (cell `(2,0)` has hint `"0"`; its zero region is `{(2,0)}` and its frontier is `{(1,0), (1,1), (2,1)}`, of which `(1,1)` is already `revealed`)
+
+**THEN**
+* `state2.visibility_at(2, 0) == "revealed"`, `state2.visibility_at(1, 0) == "revealed"`, `state2.visibility_at(2, 1) == "revealed"` (the new cascade reveals the remaining region and frontier)
+* The already-revealed `(1,1)` is revealed exactly once — its visibility is still `"revealed"` and the total revealed count is `7` (all safe cells; win detection remains GAME-STORY-004, so `state2.status == "playing"` at this story's scope)
+* `state1` is unchanged (`state1.visibility_at(2, 0) == "hidden"`) and no exception is raised
+
+---
+
+## GAME-INFRA-002.1: Docker — a container test proves flood-fill determinism from a fixed seed
+
+**Parent**: GAME-STORY-002
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T2 stdlib only, T3 pytest](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [06 §6.3 Scenario 2 — flood-fill unit-testable on the returned state alone](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+
+AS A Developer
+I WANT a pytest test inside the `kata-tests` container to build a board from a fixed seed, compute its hints, run a flood-fill reveal, and assert the exact revealed set — twice
+SO THAT `docker run --rm kata-tests` proves the whole Board → Game pipeline is deterministic end to end (ADR-004), not only the isolated transition
+
+### SCENARIO 1: The same seed and action yield the identical revealed set inside the container
+
+**Scenario ID**: GAME-INFRA-002.1-S1
+
+**GIVEN**
+* The `kata-tests` image built as in GAME-INFRA-001.1 (python:3.12-slim, pytest only)
+* A pytest test in `tests/game/test_engine.py` (convention C6, mirrors `minesweeper/game/engine.py`) that:
+  1. builds a 3x3, 2-mine board with `BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))`
+  2. computes the hint field with `HintComputer`
+  3. constructs `GameState.initial(board, hints)`
+  4. finds a zero-hint safe cell `(r, c)` and calls `next = GameEngine.apply(state, Reveal(r, c))`
+  5. repeats steps 1–4 with a fresh `random.Random(42)` and collects the revealed coordinates of both runs
+
+**WHEN**
+* `docker run --rm kata-tests` runs the test suite inside the container
+
+**THEN**
+* The test passes: the two revealed coordinate sets are equal (same seed → same board → same cascade, ADR-004)
+* No mine coordinate appears in either revealed set
+* The container exits with code `0`
+
+### SCENARIO 2: The deterministic flood-fill test runs in the pre-commit hook and CI
+
+**Scenario ID**: GAME-INFRA-002.1-S2
+
+**GIVEN**
+* The same image and the repo's pre-commit `docker-test` hook and `.github/workflows/ci.yml`
+
+**WHEN**
+* The pre-commit `docker-test` hook fires on a commit touching `minesweeper/game/engine.py` or `tests/game/test_engine.py`
+
+**THEN**
+* The hook runs `docker build -t kata-tests . && docker run --rm kata-tests` and both commands exit with code `0`, the flood-fill determinism test included
+
+**WHEN**
+* The GitHub Actions workflow runs the `docker-test` job
+
+**THEN**
+* The `docker run` step exits with code `0` and the flood-fill determinism test is reported as passed in the workflow log
+
+---
+
+## GAME-INFRA-002.2–002.4: N/A — covered by the GAME-STORY-001 INFRA stories
+
+**Parent**: GAME-STORY-002
+**Architecture References**:
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+
+* **INFRA .2 (test execution in Docker)**: N/A — no new container, command, or test-discovery surface. The flood-fill tests live in the already-mirrored `tests/game/test_engine.py` and run under the existing `docker run --rm kata-tests` command defined by GAME-INFRA-001.2.
+* **INFRA .3 (data store / event handling)**: N/A — flood-fill changes only the in-memory `GameState`; it opens no file and no event channel. The no-disk guarantee of GAME-INFRA-001.3 (S1) already asserts that `GameEngine.apply` writes nothing, and the cascade is part of that same `apply` call. The GameLoop command cycle is CLI-STORY-004.
+* **INFRA .4 (monitoring / observability)**: N/A — the cascade adds no logging, error message, or exit-code behavior. `GameEngine` stays silent (§8.4, GAME-INFRA-001.4 S1); the only new failure mode, an out-of-bounds reveal, is already specified by GAME-STORY-001 S3 and GAME-INFRA-001.4 S2.
