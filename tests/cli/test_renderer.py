@@ -83,3 +83,33 @@ def test_cli_be_002_1_s1_given_2x2_mixed_visibility_when_render_then_exact_chars
     assert lines[1][1] == "F"
     assert lines[2][0] == "1"
     assert lines[2][1] == "*"
+
+
+def test_cli_be_002_1_s2_given_equal_states_when_render_then_pure_and_complete(
+    capsys, tmp_path
+):
+    """Tests for CLI-BE-002.1-S2: Renderer — purity and completeness."""
+    # GIVEN two independently constructed but equal 3x3 GameState
+    # values in the mid-game configuration of CLI-STORY-002-S1
+    state_a = _midgame_state()
+    state_b = _midgame_state()
+
+    # WHEN render(state_a) and render(state_b) are called
+    text_a = Renderer.render(state_a)
+    text_b = Renderer.render(state_b)
+
+    # THEN the two returned strings are exactly equal
+    assert text_a == text_b
+
+    # AND nothing is captured on stdout or stderr (no I/O)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+    # AND no file is created under tmp_path
+    assert list(tmp_path.iterdir()) == []
+
+    # AND the grid has exactly 3 lines of exactly 3 characters each
+    grid_lines = text_a.splitlines()[1:]
+    assert len(grid_lines) == 3
+    assert all(len(line) == 3 for line in grid_lines)
