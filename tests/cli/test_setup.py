@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from minesweeper.board.hints import HintComputer
 from minesweeper.cli.setup import new_game
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -65,3 +66,32 @@ def test_cli_infra_001_1_s1a_given_cli_package_when_new_game_3317_then_initial()
     assert mines == 1
     assert hidden == 9
     assert state.status == "playing"
+
+
+def test_cli_be_001_1_s1_given_same_seed_when_new_game_twice_then_equal_states():
+    """Tests for CLI-BE-001.1: new_game — determinism and shape."""
+    # GIVEN new_game composing BoardGenerator, HintComputer, GameState
+    ...
+
+    # WHEN a 3x3, 1-mine game is started twice with seed 42
+    state = new_game(3, 3, 1, 42)
+    state2 = new_game(3, 3, 1, 42)
+
+    # THEN same seed yields an equal GameState, one mine, all hidden,
+    # status playing, and hints matching HintComputer.compute
+    assert state == state2
+    mine_coords = [
+        (r, c) for r in range(3) for c in range(3) if state.board.at(r, c) == "*"
+    ]
+    assert len(mine_coords) == 1
+    assert all(
+        state.visibility_at(r, c) == "hidden" for r in range(3) for c in range(3)
+    )
+    assert state.status == "playing"
+    assert state.hints == HintComputer.compute(state.board)
+
+    # WHEN a different seed is used
+    other = new_game(3, 3, 1, 7)
+
+    # THEN the mine position differs from the seed-42 board
+    assert other.board != state.board
