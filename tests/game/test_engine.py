@@ -642,6 +642,44 @@ def test_game_infra_004_1_s1_given_win_detection_when_last_safe_revealed_then_wo
     assert hasattr(engine_module, "Reveal")
 
 
+def test_game_be_004_1_s1_given_last_safe_hidden_when_reveal_then_won(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GIVEN a 2x2 GameState: mine at (0,0), hints [["*","1"],["1","1"]].
+    # (0,1) and (1,0) are "revealed"; (1,1) is "hidden"; status == "playing".
+    # (Constructed as GameState(board, hints,
+    #   (("hidden","revealed"),("revealed","hidden")), "playing").)
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "hidden")),
+        status="playing",
+    )
+    monkeypatch.chdir(tmp_path)
+    before = set(tmp_path.iterdir())
+
+    # WHEN next = GameEngine.apply(state, Reveal(1, 1)) — the last hidden safe cell
+    next_state = GameEngine.apply(state, Reveal(1, 1))
+
+    # THEN next.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+
+    # AND next.status == "won" (all three safe cells are now revealed)
+    assert next_state.status == "won"
+
+    # AND next.visibility_at(0, 0) == "hidden" (the mine cell is unchanged)
+    assert next_state.visibility_at(0, 0) == "hidden"
+
+    # AND state.status == "playing" (the input state is not mutated)
+    assert state.status == "playing"
+    assert state.visibility_at(1, 1) == "hidden"
+
+    # AND GameEngine.apply performs no I/O and writes no file
+    assert set(tmp_path.iterdir()) == before
+
+
 def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reprocess():
     # GIVEN state1 = GameEngine.apply(initial, Reveal(0, 2)) on the GAME-STORY-001
     # board (mines at (0,0) and (2,2);
