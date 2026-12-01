@@ -415,6 +415,46 @@ def test_game_infra_002_1_s2_given_ci_and_hook_when_checked_then_docker_steps_pr
     )
 
 
+def test_game_be_002_1_s2_given_isolated_zero_when_reveal_then_self_and_frontier_only():
+    # GIVEN the 3x3 GameState with mines at (0,0) and (2,2) and
+    # hints [["*","1","0"],["1","2","1"],["0","1","*"]], all cells hidden.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "1", "0"], ["1", "2", "1"], ["0", "1", "*"]],
+    )
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN next = GameEngine.apply(state, Reveal(0, 2))
+    # hint of (0,2) is "0"; its safe neighbours are (0,1)="1", (1,1)="2", (1,2)="1"
+    next_state = GameEngine.apply(state, Reveal(0, 2))
+
+    # THEN exactly four cells are revealed: (0,2), (0,1), (1,1), (1,2)
+    assert next_state.visibility_at(0, 2) == "revealed"
+    assert next_state.visibility_at(0, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 2) == "revealed"
+
+    # AND all other six cells (including (1,0),(2,0),(2,1),(2,2)) remain hidden
+    hidden_cells = [(1, 0), (2, 0), (2, 1), (2, 2), (0, 0)]
+    for r, c in hidden_cells:
+        assert (
+            next_state.visibility_at(r, c) == "hidden"
+        ), f"cell ({r},{c}) should remain hidden"
+
+    # AND the hints are accessible on the returned state
+    assert next_state.hints.at(0, 2) == "0"
+    assert next_state.hints.at(1, 1) == "2"
+
+    # AND status is still playing
+    assert next_state.status == "playing"
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
