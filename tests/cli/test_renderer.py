@@ -139,3 +139,31 @@ def test_cli_fe_002_1_s1_given_midgame_state_when_print_board_then_exact_text(
     captured = capsys.readouterr()
     assert captured.out == expected
     assert captured.err == ""
+
+
+def test_cli_story_002_s1_given_midgame_3x3_when_render_then_header_and_rows():
+    """Tests for CLI-STORY-002-S1: Renderer — mid-game 3x3 render."""
+    # GIVEN a 3x3 GameState with the single mine at (2,2), hint field
+    # [["0","0","0"],["0","1","1"],["0","1","*"]], (0,0) and (0,1)
+    # revealed, (1,2) flagged, all other cells hidden, status "playing"
+    state = _midgame_state()
+
+    # WHEN Renderer.render(state) is called
+    lines = Renderer.render(state).splitlines()
+
+    # THEN the header line reads exactly as specified
+    assert lines[0] == "Minesweeper 3x3 · 1 mine · status: playing"
+
+    # AND row 0 reads "00." — revealed zeros show 0, hidden shows "."
+    assert lines[1] == "00."
+
+    # AND row 1 reads "..F" — two hidden cells and one flagged cell
+    assert lines[2] == "..F"
+
+    # AND row 2 reads "..." — all three cells of row 2 are hidden
+    assert lines[3] == "..."
+
+    # AND the rendered grid has exactly 3 grid lines of length exactly 3
+    grid_lines = lines[1:]
+    assert len(grid_lines) == 3
+    assert all(len(line) == 3 for line in grid_lines)
