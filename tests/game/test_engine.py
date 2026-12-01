@@ -455,6 +455,52 @@ def test_game_be_002_1_s2_given_isolated_zero_when_reveal_then_self_and_frontier
     assert next_state.status == "playing"
 
 
+def test_game_be_002_1_s3_given_cascaded_state_when_rereval_then_noop_oob_raises():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(2, 1)) on the SCENARIO 1 board
+    # (mines at (0,0) and (0,1)); hints [["*","*","1"],["2","2","1"],["0","0","0"]];
+    # 6 cells already revealed by the cascade.
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "."], [".", ".", "."], [".", ".", "."]],
+    )
+    hints = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", "*", "1"], ["2", "2", "1"], ["0", "0", "0"]],
+    )
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(2, 1))
+    # Confirm the cascade ran: 6 cells revealed
+    revealed_count = sum(
+        1
+        for r in range(3)
+        for c in range(3)
+        if state1.visibility_at(r, c) == "revealed"
+    )
+    assert revealed_count == 6
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(2, 1)) (zero cell already revealed)
+    state2 = GameEngine.apply(state1, Reveal(2, 1))
+
+    # THEN state2 == state1 (no re-processing; idempotent, no exception raised)
+    assert state2 == state1
+
+    # AND the same holds for a frontier cell: re-revealing (1, 1) is also a no-op
+    state3 = GameEngine.apply(state1, Reveal(1, 1))
+    assert state3 == state1
+
+    # WHEN GameEngine.apply(initial, Reveal(5, 5)) is called (out of bounds)
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(initial, Reveal(5, 5))
+
+    # THEN the original state is unchanged
+    assert initial.status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert initial.visibility_at(r, c) == "hidden"
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
