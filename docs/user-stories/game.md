@@ -722,3 +722,245 @@ SO THAT `docker run --rm kata-tests` proves the whole Board → Game pipeline is
 * **INFRA .2 (test execution in Docker)**: N/A — no new container, command, or test-discovery surface. The flood-fill tests live in the already-mirrored `tests/game/test_engine.py` and run under the existing `docker run --rm kata-tests` command defined by GAME-INFRA-001.2.
 * **INFRA .3 (data store / event handling)**: N/A — flood-fill changes only the in-memory `GameState`; it opens no file and no event channel. The no-disk guarantee of GAME-INFRA-001.3 (S1) already asserts that `GameEngine.apply` writes nothing, and the cascade is part of that same `apply` call. The GameLoop command cycle is CLI-STORY-004.
 * **INFRA .4 (monitoring / observability)**: N/A — the cascade adds no logging, error message, or exit-code behavior. `GameEngine` stays silent (§8.4, GAME-INFRA-001.4 S1); the only new failure mode, an out-of-bounds reveal, is already specified by GAME-STORY-001 S3 and GAME-INFRA-001.4 S2.
+
+---
+
+# GAME-STORY-004: Detect win when all safe cells are revealed
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.5 Scenario 4 — Win and Persist Best Time](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Win, Safe cell, Reveal, Status, Flag](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT the game to detect that I have won as soon as I reveal the last safe cell
+SO THAT the game ends with status `won` immediately after the winning move, without requiring a separate check
+
+Win is defined as: every non-mine cell (`board.at(r, c) != "*"`) has visibility `"revealed"`.
+Flagged safe cells do not satisfy the win condition; they must still be explicitly revealed.
+Win detection runs inside `GameEngine.apply` after updating visibility — it is part of the same
+pure `(state, action) → state` transition.
+
+### SCENARIO 1: Revealing the last safe cell on a small board sets status to `won`
+
+**Scenario ID**: GAME-STORY-004-S1
+
+**GIVEN**
+* A 2×2 `GameState` with mine at `(0,0)` and hint `Grid` `[["*","1"],["1","1"]]`
+* Safe cells are `(0,1)`, `(1,0)`, `(1,1)` — three cells, all with hint `"1"`
+* `(0,1)` and `(1,0)` are already `"revealed"`; `(1,1)` is `"hidden"`; `status == "playing"`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(1, 1))` is called (the last hidden safe cell)
+
+**THEN**
+* `next.visibility_at(1, 1) == "revealed"`
+* `next.status == "won"` (all three safe cells are now revealed)
+* `next.visibility_at(0, 0) == "hidden"` (the mine is not auto-revealed on win)
+* The original `state.status == "playing"` (input unchanged)
+
+### SCENARIO 2: Flood-fill that reveals all safe cells in one move sets status to `won`
+
+**Scenario ID**: GAME-STORY-004-S2
+
+**GIVEN**
+* A 3×3 `GameState` with a single mine at `(2,2)` and hint `Grid` `[["0","0","0"],["0","1","1"],["0","1","*"]]`
+* Every cell is `"hidden"` and `status == "playing"`
+* The 8 safe cells are: `(0,0)`, `(0,1)`, `(0,2)`, `(1,0)`, `(1,1)`, `(1,2)`, `(2,0)`, `(2,1)`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(0, 0))` is called (cell `(0,0)` has hint `"0"`)
+
+**THEN**
+* The flood-fill cascade reveals all 8 safe cells in one transition:
+  `visibility_at(r, c) == "revealed"` for every `(r, c)` in `{(0,0),(0,1),(0,2),(1,0),(1,1),(1,2),(2,0),(2,1)}`
+* `next.status == "won"` (all safe cells revealed by the cascade)
+* `next.visibility_at(2, 2) == "hidden"` (the mine is not revealed)
+* The original `state.status == "playing"` (input unchanged)
+
+### SCENARIO 3: A flagged safe cell prevents win detection; revealing it then wins
+
+**Scenario ID**: GAME-STORY-004-S3
+
+**GIVEN**
+* The 2×2 `GameState` from SCENARIO 1 (mine at `(0,0)`, hints `[["*","1"],["1","1"]]`)
+* `(0,1)` and `(1,0)` are `"revealed"`; `(1,1)` is `"flagged"`; `status == "playing"`
+
+**WHEN**
+* `GameEngine.apply(state, Reveal(0, 1))` is called — `(0,1)` is already `"revealed"` (no-op)
+
+**THEN**
+* `next.status == "playing"` (the flagged cell `(1,1)` is not `"revealed"`, so the win condition is not met)
+* `next.visibility_at(1, 1) == "flagged"` (unchanged)
+
+**WHEN**
+* `GameEngine.apply(state_with_flag, Reveal(1, 1))` is called on the state where `(1,1)` is `"flagged"`
+
+**THEN**
+* `next2.visibility_at(1, 1) == "revealed"` (reveal overrides the flag)
+* `next2.status == "won"` (all three safe cells are now revealed)
+
+---
+
+## FE: N/A — win detection is a pure domain concern
+
+**Parent**: GAME-STORY-004
+
+Win detection is computed inside `GameEngine.apply` as part of the pure `(state, action) → state`
+transition: after updating visibility, the engine checks whether every non-mine cell is revealed
+and sets `status = "won"` if so. The Presentation layer reads the returned `status` field and
+reacts (render the board, show a win message, stop the loop, offer restart — CLI-STORY-004), but
+adds no win-detection logic of its own. No FE sub-story exists for this story.
+
+---
+
+## GAME-BE-004.1: GameEngine.apply — win detection after reveal
+
+**Parent**: GAME-STORY-004
+**Component**: GameEngine (`game/engine.py`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.5 Scenario 4 — Win and Persist Best Time](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Q2.3 exact win/lose](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Win, Safe cell, Flag](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `GameEngine.apply` to set `status = "won"` when every non-mine cell has visibility `"revealed"` after a reveal transition
+SO THAT win detection is an atomic, BDD-ready part of the pure `(state, action) → state` function (goals F6, Q2.3)
+
+### SCENARIO 1: Last safe cell revealed — status transitions from `playing` to `won`
+
+**Scenario ID**: GAME-BE-004.1-S1
+
+**GIVEN**
+* A 2×2 `GameState`: mine at `(0,0)`, hints `[["*","1"],["1","1"]]`
+* `(0,1)` and `(1,0)` are `"revealed"`; `(1,1)` is `"hidden"`; `status == "playing"`
+* (Constructed as `state = GameState(board, hints, (("hidden","revealed"),("revealed","hidden")), "playing")`)
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(1, 1))`
+
+**THEN**
+* `next.visibility_at(1, 1) == "revealed"`
+* `next.status == "won"`
+* `next.visibility_at(0, 0) == "hidden"` (mine cell unchanged)
+* `state.status == "playing"` (the input state is not mutated)
+* `GameEngine.apply` performs no I/O, writes no file, and uses no randomness
+
+### SCENARIO 2: Revealing a non-last safe cell leaves status as `playing`
+
+**Scenario ID**: GAME-BE-004.1-S2
+
+**GIVEN**
+* The same 2×2 `GameState`: all cells `"hidden"`, `status == "playing"`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(0, 1))` (reveals one of three safe cells)
+
+**THEN**
+* `next.visibility_at(0, 1) == "revealed"`
+* `next.status == "playing"` (two safe cells — `(1,0)` and `(1,1)` — are still `"hidden"`)
+* `state.status == "playing"` (input unchanged)
+
+### SCENARIO 3: Flood-fill that covers all safe cells wins in one transition
+
+**Scenario ID**: GAME-BE-004.1-S3
+
+**GIVEN**
+* A 3×3 `GameState` with a single mine at `(2,2)` and hints `[["0","0","0"],["0","1","1"],["0","1","*"]]`
+* All cells `"hidden"`, `status == "playing"`
+
+**WHEN**
+* `next = GameEngine.apply(state, Reveal(0, 0))` (hint `"0"` → flood-fill cascades through all 8 safe cells)
+
+**THEN**
+* `next.status == "won"`
+* `next.visibility_at(r, c) == "revealed"` for every safe cell in `{(0,0),(0,1),(0,2),(1,0),(1,1),(1,2),(2,0),(2,1)}`
+* `next.visibility_at(2, 2) == "hidden"` (mine not revealed)
+* The transition is deterministic: calling `GameEngine.apply` again with the same inputs returns a state equal to `next`
+
+### SCENARIO 4: A flagged safe cell blocks win; revealing it then transitions to `won`
+
+**Scenario ID**: GAME-BE-004.1-S4
+
+**GIVEN**
+* The 2×2 `GameState`: `(0,1)` and `(1,0)` are `"revealed"`; `(1,1)` is `"flagged"`; `status == "playing"`
+
+**WHEN**
+* `next = GameEngine.apply(state_flagged, Reveal(1, 1))`
+
+**THEN**
+* `next.visibility_at(1, 1) == "revealed"` (reveal overrides the `"flagged"` state)
+* `next.status == "won"` (all three safe cells are now `"revealed"`)
+
+### SCENARIO 5: Win detection does not fire when the game is already `won`
+
+**Scenario ID**: GAME-BE-004.1-S5
+
+**GIVEN**
+* A `GameState` with `status == "won"` (all three safe cells already `"revealed"` on the 2×2 board)
+
+**WHEN**
+* `GameEngine.apply(won_state, Reveal(0, 1))` is called (the cell is already `"revealed"`)
+
+**THEN**
+* The returned state equals `won_state` (no-op: idempotent reveal on an already-revealed cell, §8.2)
+* `next.status == "won"` (the `won` status is preserved, not reset)
+
+---
+
+## GAME-INFRA-004.1: Docker build — win-detection module present in the image
+
+**Parent**: GAME-STORY-004
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+
+AS A Developer
+I WANT `docker build -t kata-tests .` to succeed with the win-detection logic inside `game/engine.py` present in the image and only pytest as a dependency
+SO THAT the Docker image is a reproducible, self-contained test environment for the win-detection path
+
+### SCENARIO 1: Docker build succeeds and win-detection test files are present in the image
+
+**Scenario ID**: GAME-INFRA-004.1-S1
+
+**GIVEN**
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/game/engine.py` contains the win-detection logic (status set to `"won"` after all safe cells are revealed)
+* `tests/game/test_engine.py` contains the win-detection scenarios (convention C6, mirrors `game/engine.py`)
+
+**WHEN**
+* `docker build -t kata-tests .` is run from the repo root
+
+**THEN**
+* The build exits with code `0`
+* `minesweeper/game/engine.py` is present inside the image at the expected path
+* `tests/game/test_engine.py` is present inside the image (convention C6)
+* No third-party runtime package beyond `pytest` is installed (the win-detection logic uses only `minesweeper.game.state` and the standard library)
+
+---
+
+## GAME-INFRA-004.2–004.4: N/A — covered by GAME-STORY-001 INFRA stories (same Docker image, no new files, no new logging)
+
+**Parent**: GAME-STORY-004
+
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist and run the win-detection tests, because win detection adds no new modules under `minesweeper/` or `tests/` — the transition lives inside the existing `GameEngine.apply` and is exercised by the existing `tests/game/test_engine.py`. Win detection introduces no data store (the win is an in-memory `GameState` transition only, already proven in-memory by GAME-INFRA-001.3) and no logging (the domain stays silent per chapter 8.4, already proven by GAME-INFRA-001.4), so no new INFRA work is required for GAME-STORY-004.

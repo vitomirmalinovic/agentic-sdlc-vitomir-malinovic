@@ -47,6 +47,10 @@ class GameEngine:
                 f"cell ({r}, {c}) is out of bounds for a {rows}x{cols} board"
             )
 
+        # Idempotent: game already over → no transition.
+        if state.status in ("won", "lost"):
+            return state
+
         # Idempotent: already revealed → return the same state unchanged.
         if state.visibility_at(r, c) == "revealed":
             return state
@@ -99,4 +103,14 @@ class GameEngine:
                             queue.append((nr, nc))
 
         new_vis: tuple[tuple[str, ...], ...] = tuple(tuple(row) for row in vis)
-        return state.with_visibility(new_vis)
+
+        # Win detection: if every non-mine cell is now revealed, the game is won.
+        all_safe_revealed = all(
+            new_vis[row][col] == "revealed"
+            for row in range(rows)
+            for col in range(cols)
+            if state.board.at(row, col) != "*"
+        )
+        new_status = "won" if all_safe_revealed else state.status
+
+        return state.with_visibility(new_vis, status=new_status)
