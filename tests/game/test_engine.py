@@ -10,7 +10,7 @@ import pytest
 
 from minesweeper.board.grid import Grid
 from minesweeper.board.hints import HintComputer
-from minesweeper.game.engine import GameEngine, Reveal
+from minesweeper.game.engine import CellOutOfBoundsError, GameEngine, Reveal
 from minesweeper.game.state import GameState
 
 
@@ -199,7 +199,6 @@ def test_game_infra_001_4_s2_given_oob_reveal_when_harness_then_warning_logged(
 
     def run_harness(action: Reveal) -> None:
         nonlocal raised
-        from minesweeper.game.engine import CellOutOfBoundsError
 
         try:
             GameEngine.apply(state, action)
@@ -231,6 +230,32 @@ def test_game_infra_001_4_s2_given_oob_reveal_when_harness_then_warning_logged(
 
     # AND the harness did NOT crash (loop continues without exception)
     # — verified implicitly by reaching this assertion without an unhandled exception
+
+
+def test_game_be_001_2_s3_given_oob_cell_when_reveal_then_domain_exception_raised():
+    # GIVEN the initial 3x3 GameState (mines at (0,0) and (2,2))
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN GameEngine.apply(state, Reveal(5, 5)) is called ((5,5) is out of bounds)
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(state, Reveal(5, 5))
+
+    # THEN no new GameState is returned (the with-block ensures the exception
+    # was raised before any return value could be captured)
+
+    # AND the original state is unchanged
+    assert state.status == "playing"
+    for r in range(3):
+        for c in range(3):
+            assert (
+                state.visibility_at(r, c) == "hidden"
+            ), f"state must be unchanged at ({r},{c})"
 
 
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
