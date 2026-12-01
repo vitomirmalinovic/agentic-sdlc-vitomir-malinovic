@@ -595,6 +595,53 @@ def test_game_be_002_2_s2_given_mines_adj_frontier_when_cascade_then_mines_hidde
     assert next_state.hints.at(0, 1) == "*"
 
 
+def test_game_infra_004_1_s1_given_win_detection_when_last_safe_revealed_then_won():
+    # GIVEN the kata-tests image contains minesweeper/game/engine.py with
+    # win-detection logic (GAME-INFRA-004.1-S1).
+    # We verify this by running the win-detection scenario directly:
+    # a 2x2 board with mine at (0,0); safe cells (0,1),(1,0),(1,1);
+    # hints [["*","1"],["1","1"]].
+    # (0,1) and (1,0) are already revealed; (1,1) is hidden; status == "playing".
+    board = Grid(
+        rows=2,
+        cols=2,
+        cells=[["*", "."], [".", "."]],
+    )
+    hints = Grid(
+        rows=2,
+        cols=2,
+        cells=[["*", "1"], ["1", "1"]],
+    )
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "hidden")),
+        status="playing",
+    )
+
+    # WHEN GameEngine.apply(state, Reveal(1, 1)) is called — the last hidden safe cell
+    next_state = GameEngine.apply(state, Reveal(1, 1))
+
+    # THEN next.visibility_at(1, 1) == "revealed"
+    assert next_state.visibility_at(1, 1) == "revealed"
+
+    # AND next.status == "won" (win detection: all safe cells are now revealed)
+    assert next_state.status == "won"
+
+    # AND the mine cell is not auto-revealed
+    assert next_state.visibility_at(0, 0) == "hidden"
+
+    # AND the original state is unchanged
+    assert state.status == "playing"
+
+    # AND the engine module is importable (minesweeper/game/engine.py is present)
+    import importlib
+
+    engine_module = importlib.import_module("minesweeper.game.engine")
+    assert hasattr(engine_module, "GameEngine")
+    assert hasattr(engine_module, "Reveal")
+
+
 def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reprocess():
     # GIVEN state1 = GameEngine.apply(initial, Reveal(0, 2)) on the GAME-STORY-001
     # board (mines at (0,0) and (2,2);
@@ -641,8 +688,9 @@ def test_game_be_002_2_s3_given_partial_state_when_second_cascade_then_no_reproc
         total_revealed == 7
     ), f"Expected 7 revealed cells (all safe); got {total_revealed}"
 
-    # AND status stays "playing" (win detection is GAME-STORY-004)
-    assert state2.status == "playing"
+    # AND status is "won" — all 7 safe cells are revealed, so win detection
+    # (GAME-STORY-004) fires on this transition
+    assert state2.status == "won"
 
     # AND state1 is unchanged (immutable transition; no exception raised)
     assert state1.visibility_at(2, 0) == "hidden"
