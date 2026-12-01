@@ -53,6 +53,31 @@ def test_game_be_001_2_s1_given_initial_when_reveal_nonzero_hint_then_cell_revea
     assert state.visibility_at(0, 1) == "hidden"
 
 
+def test_game_be_001_2_s2_given_revealed_cell_when_reveal_again_then_noop():
+    # GIVEN state1 = GameEngine.apply(initial, Reveal(0,1)) → cell (0,1) is revealed
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    hints = HintComputer.compute(board)
+    initial = GameState.initial(board=board, hints=hints)
+    state1 = GameEngine.apply(initial, Reveal(0, 1))
+    assert state1.visibility_at(0, 1) == "revealed"
+
+    # WHEN state2 = GameEngine.apply(state1, Reveal(0, 1)) (cell already revealed)
+    state2 = GameEngine.apply(state1, Reveal(0, 1))
+
+    # THEN state2 == state1 (equivalent state, no change)
+    assert state2 == state1
+
+    # AND no exception was raised (§8.2 idempotent action)
+    # (reaching here without an exception verifies this)
+
+    # AND status is still playing
+    assert state2.status == "playing"
+
+
 def test_game_infra_001_2_s2_given_mirror_when_discovered_then_engine_importable():
     # GIVEN tests/game/test_engine.py mirrors minesweeper/game/engine.py (C6)
     # WHEN pytest discovers this file inside the container
