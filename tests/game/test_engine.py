@@ -258,6 +258,71 @@ def test_game_be_001_2_s3_given_oob_cell_when_reveal_then_domain_exception_raise
             ), f"state must be unchanged at ({r},{c})"
 
 
+def test_game_infra_002_1_s1_given_same_seed_when_flood_fill_then_identical_revealed():
+    # GIVEN the kata-tests image and a test that builds a 3x3 board twice
+    # from random.Random(42), computes hints, constructs GameState.initial,
+    # finds a zero-hint safe cell, and applies Reveal to both runs.
+    import random
+
+    from minesweeper.board.generator import BoardGenerator
+
+    def one_run() -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+        """Return (revealed_coords, mine_coords) for a single seeded run."""
+        board = BoardGenerator.generate(rows=3, cols=3, mines=2, rng=random.Random(42))
+        hints = HintComputer.compute(board)
+        state = GameState.initial(board=board, hints=hints)
+        rows, cols = state.dimensions
+
+        # Find a zero-hint safe cell to trigger flood-fill.
+        zero_cell: tuple[int, int] | None = None
+        for r in range(rows):
+            for c in range(cols):
+                if hints.at(r, c) == "0":
+                    zero_cell = (r, c)
+                    break
+            if zero_cell is not None:
+                break
+
+        assert zero_cell is not None, "Seed 42 must produce at least one zero-hint cell"
+
+        next_state = GameEngine.apply(state, Reveal(zero_cell[0], zero_cell[1]))
+
+        revealed = {
+            (r, c)
+            for r in range(rows)
+            for c in range(cols)
+            if next_state.visibility_at(r, c) == "revealed"
+        }
+        mine_coords = {
+            (r, c) for r in range(rows) for c in range(cols) if board.at(r, c) == "*"
+        }
+        return revealed, mine_coords
+
+    # WHEN each run uses a fresh random.Random(42) — same seed
+    revealed_a, mines_a = one_run()
+    revealed_b, mines_b = one_run()
+
+    # THEN the two revealed sets are identical (same seed → same board → same cascade)
+    assert (
+        revealed_a == revealed_b
+    ), f"Flood-fill must be deterministic: run A={revealed_a} != run B={revealed_b}"
+
+    # AND the cascade reveals more than just the clicked cell (flood-fill ran):
+    # seed 42 → mines at (0,0),(0,1); bottom row zeros + frontier row 1 revealed
+    assert len(revealed_a) > 1, (
+        "Revealing a zero-hint cell must cascade to neighbours (flood-fill required); "
+        f"only {revealed_a} revealed"
+    )
+
+    # AND no mine coordinate appears in either revealed set
+    assert revealed_a.isdisjoint(
+        mines_a
+    ), f"Mines must never be revealed: {revealed_a & mines_a}"
+    assert revealed_b.isdisjoint(
+        mines_b
+    ), f"Mines must never be revealed: {revealed_b & mines_b}"
+
+
 def test_game_infra_001_4_s1_given_apply_called_when_debug_caplog_then_no_records(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
