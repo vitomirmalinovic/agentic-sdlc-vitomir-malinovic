@@ -1054,3 +1054,46 @@ def test_game_be_005_1_s1_given_mine_target_when_reveal_then_lost_no_cascade(
     # AND GameEngine.apply performs no I/O, writes no file, uses no
     # randomness (the transition is a pure function of state and action)
     assert set(tmp_path.iterdir()) == before
+
+
+def test_game_be_005_1_s2a_given_lost_state_when_reveal_then_terminal_noop() -> None:
+    # GIVEN the GameState from S1 after the mine reveal: 2x2 board, mine at
+    # (0,0) revealed, safe cells hidden, status == "lost"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    lost_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN next = GameEngine.apply(lost_state, Reveal(1, 1))
+    next_state = GameEngine.apply(lost_state, Reveal(1, 1))
+
+    # THEN next == lost_state (the lost state is terminal) and stays "lost"
+    # with the safe cell (1,1) still hidden
+    assert next_state == lost_state
+    assert next_state.status == "lost"
+    assert next_state.visibility_at(1, 1) == "hidden"
+
+
+def test_game_be_005_1_s2b_given_fresh_state_when_reveal_safe_then_playing() -> None:
+    # GIVEN a non-lost 2x2 GameState: mine at (0,0), all cells hidden,
+    # status == "playing"
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    fresh_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "hidden"), ("hidden", "hidden")),
+        status="playing",
+    )
+
+    # WHEN next2 = GameEngine.apply(fresh_state, Reveal(0, 1)) — (0,1) is safe
+    next2 = GameEngine.apply(fresh_state, Reveal(0, 1))
+
+    # THEN next2.status == "playing" (safe reveal does not finish the board
+    # and no loss fires)
+    assert next2.status == "playing"
+    assert next2.visibility_at(0, 1) == "revealed"
