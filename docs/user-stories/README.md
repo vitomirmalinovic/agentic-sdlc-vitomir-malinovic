@@ -13,16 +13,16 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · SUPPORTING: 1/10 approved · Overall: 4/13 approved
+CORE: 3/3 approved (100% — complete) · 2/3 implemented · SUPPORTING: 1/10 approved · Overall: 4/13 approved · 2/13 implemented
 
-> CORE generation is complete. GAME-STORY-002 (flood-fill) is approved and implemented next after BOARD-STORY-002 and GAME-STORY-001; the remaining SUPPORTING stories are ⬜ not started.
+> CORE generation is complete. Next story to implement is GAME-STORY-001 (reveal a safe cell), then GAME-STORY-002 (flood-fill); the remaining SUPPORTING stories are ⬜ not started.
 
 ## Prioritized story list
 
 | # | Story ID | Title | Domain | Score | Priority | Status |
 |---|----------|-------|--------|-------|----------|--------|
-| 1 | BOARD-STORY-001 | Generate a deterministic board from an injected seed | BOARD | 11 | CORE | ✅ approved |
-| 2 | BOARD-STORY-002 | Compute the hint field with 8-neighbour counts | BOARD | 11 | CORE | ✅ approved |
+| 1 | BOARD-STORY-001 | Generate a deterministic board from an injected seed | BOARD | 11 | CORE | ✅ implemented |
+| 2 | BOARD-STORY-002 | Compute the hint field with 8-neighbour counts | BOARD | 11 | CORE | ✅ implemented |
 | 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ approved |
 | 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | ⬜ not started |
 | 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | ⬜ not started |
@@ -35,7 +35,7 @@ CORE: 3/3 approved (100% — complete) · SUPPORTING: 1/10 approved · Overall: 
 | 12 | SCORE-STORY-002 | Degrade gracefully on a missing or malformed score file | SCORE | 6 | SUPPORTING | ⬜ not started |
 | 13 | SCORE-STORY-001 | Persist best clear times per difficulty to local JSON | SCORE | 5 | SUPPORTING | ⬜ not started |
 
-Status: ⬜ not started · 🟡 drafted · ✅ approved
+Status: ⬜ not started · 🟡 drafted · ✅ approved · ✅ implemented (story approved and code merged)
 
 Generation order: BOARD-001 → BOARD-002 → GAME-001 → GAME-002 → GAME-004 → GAME-005 → CLI-003 → CLI-002 → CLI-001 → CLI-004 → GAME-003 → SCORE-002 → SCORE-001
 
