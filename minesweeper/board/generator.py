@@ -1,11 +1,8 @@
 """BoardGenerator: produces a deterministic mine-layout Grid from an injected rng."""
 
-import logging
 import random as _random_module
 
 from minesweeper.board.grid import Grid
-
-_log = logging.getLogger("minesweeper")
 
 
 class InvalidBoardConfig(Exception):  # noqa: N818
@@ -37,7 +34,6 @@ class BoardGenerator:
             raise InvalidBoardConfig(
                 f"invalid mine count {mines} for board {rows}x{cols}"
             )
-        _log.debug("generate rows=%d, cols=%d, mines=%d", rows, cols, mines)
         all_positions = [(r, c) for r in range(rows) for c in range(cols)]
         mine_positions = set(rng.sample(all_positions, k=mines))
 

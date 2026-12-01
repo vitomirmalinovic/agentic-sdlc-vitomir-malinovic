@@ -1,8 +1,9 @@
 """Tests for BOARD-INFRA-002.1: hints module present and importable.
 
 Also hosts BOARD-INFRA-002.2-S1: the container's default pytest run
-discovers and passes the hints tests (convention C6), and
-BOARD-INFRA-002.3-S2: the full suite writes no scores artifact.
+discovers and passes the hints tests (convention C6),
+BOARD-INFRA-002.3-S2: the full suite writes no scores artifact, and
+BOARD-INFRA-002.4-S1: HintComputer stays silent (§8.4 domain does not log).
 """
 
 import os
@@ -277,6 +278,69 @@ def test_board_infra_002_3_s2_given_full_suite_run_when_scanned_then_no_scores_f
     # anywhere in the container's working directory by the Board context
     assert run.returncode == 0, run.stdout + run.stderr
     assert after - before == set(), f"scores artifacts created: {after - before}"
+
+
+def test_board_infra_002_4_s1a_given_debug_caplog_when_compute_then_silent(
+    caplog,
+    capsys,
+):
+    # GIVEN a valid 3x3 mine-layout Grid and the caplog fixture set to
+    # capture everything down to DEBUG on the root logger
+    import logging
+
+    from minesweeper.board.grid import Grid
+    from minesweeper.board.hints import HintComputer
+
+    caplog.set_level(logging.DEBUG)
+    layout = Grid(
+        3,
+        3,
+        [["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+
+    # WHEN HintComputer.compute(layout) runs inside the container
+    hint = HintComputer.compute(layout)
+
+    # THEN caplog contains 0 records (the domain does not log, §8.4)
+    assert caplog.records == []
+
+    # AND no log line originates from minesweeper.board.hints
+    assert not [r for r in caplog.records if r.name.startswith("minesweeper.board")]
+
+    # AND no board content is written to stdout (stdout belongs to the
+    # Renderer, CLI-STORY-002); stderr carries no board content either
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "*" not in captured.err
+    # AND the computation itself still produced the expected hint field
+    assert hint.at(1, 1) == "2"
+
+
+def test_board_infra_002_4_s1b_given_board_domain_when_scanned_then_no_logging_import():
+    # GIVEN every module under minesweeper/board/ in the container
+    import ast
+    import sys
+
+    board_modules = sorted((_repo_root() / "minesweeper" / "board").glob("*.py"))
+
+    # WHEN their import roots and source are inspected statically
+    for module_file in board_modules:
+        tree = ast.parse(module_file.read_text())
+        roots: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                roots.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                roots.add(node.module.split(".")[0])
+
+        # THEN no domain module imports logging (§8.4: the domain does
+        # not log; the seed/dimensions DEBUG record belongs to the CLI)
+        assert "logging" not in roots, f"{module_file.name} imports logging"
+        assert "minesweeper.presentation" not in module_file.read_text()
+
+        # AND every root is stdlib or the minesweeper core itself
+        allowed = set(sys.stdlib_module_names) | {"minesweeper"}
+        assert roots <= allowed, f"{module_file.name} imports {roots - allowed}"
 
 
 def test_board_infra_002_1_s2_given_hints_module_when_imported_then_stdlib_only():
