@@ -109,3 +109,20 @@ def test_cli_be_003_1_s2_given_bad_args_when_parsed_then_command_parse_error():
     # THEN empty and blank lines both report 'empty command'
     assert empty.message == "empty command"
     assert blank.message == "empty command"
+
+
+def test_cli_story_003_s1_given_parser_when_reveal_cmds_then_reveal_actions():
+    """Tests for CLI-STORY-003: CommandParser — reveal command (S1)."""
+
+    # GIVEN CommandParser.parse is available with no board, no GameState, no RNG
+    parser = CommandParser
+
+    # WHEN reveal commands are parsed (full verb, alias, and zero-based origin)
+    a = parser.parse("reveal 1 1")
+    b = parser.parse("r 1 1")
+    c = parser.parse("reveal 0 0")
+
+    # THEN each returns exactly the matching Reveal action (type, row, col)
+    _assert_reveal(a, 1, 1)
+    _assert_reveal(b, 1, 1)
+    _assert_reveal(c, 0, 0)
