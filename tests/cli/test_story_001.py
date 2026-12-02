@@ -1,6 +1,12 @@
 """Acceptance test for CLI-STORY-001: start a new game."""
 
+import subprocess
+import sys
+from pathlib import Path
+
 from minesweeper.cli.setup import new_game
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _mine_positions(board):
@@ -71,3 +77,39 @@ def test_cli_story_001_s1_given_new_game_when_seeded_then_reproducible_initial_s
 
     # THEN the seed-7 mine position differs from the seed-42 board
     assert _mine_positions(state_seed_7.board) != mines
+
+
+def test_cli_story_001_s2_given_cli_args_when_run_then_exact_initial_board_stdout():
+    # GIVEN the process is started as a subprocess of
+    # python -m minesweeper --rows 3 --cols 3 --mines 1 --seed 42
+
+    # WHEN the subprocess runs to completion
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "minesweeper",
+            "--rows",
+            "3",
+            "--cols",
+            "3",
+            "--mines",
+            "1",
+            "--seed",
+            "42",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+    )
+
+    # THEN the process exits with code 0
+    assert result.returncode == 0
+
+    # THEN stdout is exactly the header followed by three 3-char hidden lines
+    assert result.stdout.splitlines() == [
+        "Minesweeper 3x3 · 1 mine · status: playing",
+        "...",
+        "...",
+        "...",
+    ]
