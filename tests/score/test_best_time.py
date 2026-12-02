@@ -13,3 +13,18 @@ def test_score_be_001_1_s1_given_empty_scores_when_update_then_new_entry_added()
     # THEN the result contains the new entry and the original dict is unchanged
     assert result == {"beginner": 42.5}
     assert scores == {}
+
+
+def test_score_be_001_1_s2_given_existing_record_when_better_time_then_record_lowered():
+    """SCORE-BE-001.1-S2: update_best_time lowers the record when new time is better."""
+    from minesweeper.score.adapter import ScoreAdapter
+
+    # GIVEN an existing record of 60.0 for 'beginner'
+    scores = {"beginner": 60.0}
+
+    # WHEN update_best_time is called with a better elapsed time of 42.5
+    result = ScoreAdapter.update_best_time(scores, "beginner", 42.5)
+
+    # THEN the result has the lower time and the original dict is unchanged
+    assert result == {"beginner": 42.5}
+    assert scores == {"beginner": 60.0}
