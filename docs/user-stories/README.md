@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 9/10 approved · 0 drafted · Overall: 12/13 approved · 12/13 implemented
+CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 10/10 approved · 10/10 implemented · Overall: 13/13 approved · 13/13 implemented
 
-> CORE generation is complete. BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005, CLI-STORY-002, CLI-STORY-003, CLI-STORY-001, CLI-STORY-004 and GAME-STORY-003 are implemented. SCORE-STORY-002 is implemented. SCORE-STORY-001 (persist best clear times per difficulty to local JSON) is the last remaining story.
+> All 13 stories are approved and implemented. Module 6 is complete.
 
 ## Prioritized story list
 
@@ -33,7 +33,7 @@ CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 9/10 ap
 | 10 | CLI-STORY-003 | Parse player commands into game actions | CLI | 8 | SUPPORTING | ✅ implemented |
 | 11 | GAME-STORY-003 | Flag and unflag suspected mines | GAME | 7 | SUPPORTING | ✅ implemented |
 | 12 | SCORE-STORY-002 | Degrade gracefully on a missing or malformed score file | SCORE | 6 | SUPPORTING | ✅ implemented |
-| 13 | SCORE-STORY-001 | Persist best clear times per difficulty to local JSON | SCORE | 5 | SUPPORTING | ⬜ not started |
+| 13 | SCORE-STORY-001 | Persist best clear times per difficulty to local JSON | SCORE | 5 | SUPPORTING | ✅ implemented |
 
 Status: ⬜ not started · 🟡 drafted · ✅ approved (bundle accepted) · ✅ implemented (approved and code merged)
 
