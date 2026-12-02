@@ -397,3 +397,230 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 - [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the renderer's new tests in `tests/cli/test_renderer.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-002 adds only one new source file (`minesweeper/cli/renderer.py`) and one mirrored test file (`tests/cli/test_renderer.py`), both already covered by CLI-INFRA-002.1 above. The renderer holds no data store (it is a pure `GameState` → text function that keeps all state in memory as immutable values; the GameLoop render-and-read cycle itself belongs to CLI-STORY-004) and no logging (it writes text to stdout only and stays silent on stderr per chapter 8.4, so the existing GAME-STORY-001 observability scenarios already hold), so no new INFRA work beyond CLI-INFRA-002.1 is required for CLI-STORY-002.
+
+---
+
+# CLI-STORY-001: Start a new game with chosen size, mines, and seed
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Q1/Q2 determinism and testability](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout — `cli/setup.py`, `__main__.py` entry point](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (assembly lives in Presentation)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [07 §7.3 How the Software Is Run — `python -m minesweeper`](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [07 §7.4 Configuration — dimensions, mine count, seed](../../architecture/07-deployment-view.md#74-configuration)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.1 Domain Terms — Seed, Difficulty](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT to start a new game by choosing the board size, mine count and seed
+SO THAT every game is reproducible and fair
+
+A `new_game(rows, cols, mines, seed)` factory (new module `minesweeper/cli/setup.py`)
+composes the existing Domain Core exactly in the order of [§6.2](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game):
+`BoardGenerator.generate(rows, cols, mines, random.Random(seed))` returns the mine-layout
+`Grid`; `HintComputer.compute(layout)` returns the hints `Grid`; the initial
+`GameState` is assembled with `GameState.initial(board=layout, hints=hints)` —
+visibility all `"hidden"`, status `"playing"`. Per §6.2 (step 3), assembly lives in
+Presentation, not in a domain factory, keeping the domain components single-purpose.
+The CLI entry `python -m minesweeper` (new `minesweeper/__main__.py`) parses
+`--rows/--cols/--mines/--seed`, builds the state via `new_game`, and renders the initial
+board with `Renderer.print_board`. The interactive loop is NOT part of this story
+(CLI-STORY-004); running the command prints the initial board and exits.
+
+### SCENARIO 1: new_game(3, 3, 1, 42) returns a reproducible initial GameState
+
+**Scenario ID**: CLI-STORY-001-S1
+
+**GIVEN**
+* `new_game` is imported from `minesweeper.cli.setup`
+
+**WHEN**
+* `new_game(3, 3, 1, 42)` is called
+
+**THEN**
+* The returned `GameState` has board dimensions `(3, 3)` (rows 3, cols 3)
+* The board `Grid` contains exactly one `"*"` cell (1 mine)
+* The hints `Grid` is consistent: the mine cell holds `"*"`, and every safe cell holds a single digit `"0"`–`"8"`; each safe cell's digit equals the number of `"*"` cells among its up to eight neighbours
+* All 9 cells have visibility `"hidden"`
+* The status is `"playing"`
+
+**WHEN**
+* `new_game(3, 3, 1, 42)` is called a second time, then `new_game(3, 3, 1, 7)` is called
+
+**THEN**
+* The second `new_game(3, 3, 1, 42)` call returns a `GameState` equal to the first (same seed → same board, determinism per ADR-004, constraint T6)
+* `new_game(3, 3, 1, 7)` returns a `GameState` whose mine position differs from the seed-42 board (different seed → different board)
+
+### SCENARIO 2: `python -m minesweeper --rows 3 --cols 3 --mines 1 --seed 42` prints the initial board
+
+**Scenario ID**: CLI-STORY-001-S2
+
+**GIVEN**
+* `minesweeper/__main__.py` exists and wires `new_game` and `Renderer.print_board`
+* The process is started as a subprocess of `python -m minesweeper --rows 3 --cols 3 --mines 1 --seed 42`
+
+**WHEN**
+* The subprocess runs to completion
+
+**THEN**
+* The process exits with code `0`
+* stdout contains the header line exactly: `Minesweeper 3x3 · 1 mine · status: playing`
+* stdout contains exactly 3 grid lines, each of length 3, each exactly `"..."`
+* stdout contains no other output lines (header + 3 grid lines only)
+
+---
+
+## CLI-BE-001.1: new_game factory — compose the core into the initial GameState
+
+**Parent**: CLI-STORY-001
+**Component**: GameLoop-adjacent setup (the factory lives in `cli/setup.py`; components used: `BoardGenerator`, `HintComputer`, `GameState`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (steps 1–3)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer, Seed](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `new_game(rows, cols, mines, seed)` in `minesweeper/cli/setup.py` to compose `BoardGenerator`, `HintComputer` and `GameState.initial` into the initial `GameState` deterministically, and to reject impossible configurations before the domain is touched
+SO THAT starting a game is a pure, reproducible function and bad arguments fail loudly at the boundary (§8.3)
+
+### SCENARIO 1: Determinism and shape — same seed, equal state; all hidden; playing
+
+**Scenario ID**: CLI-BE-001.1-S1
+
+**GIVEN**
+* `new_game` is imported from `minesweeper.cli.setup` (it imports `minesweeper.board.generator`, `minesweeper.board.hints`, `minesweeper.game.state`, and `random` — no I/O)
+
+**WHEN**
+* `state = new_game(3, 3, 1, 42)` is called, then `state2 = new_game(3, 3, 1, 42)`
+
+**THEN**
+* `state == state2` (same seed → equal `GameState`, ADR-004)
+* The board `Grid` contains exactly 1 `"*"` cell (`mines == 1`)
+* All 9 cells have visibility `"hidden"`; the status is `"playing"`
+* The hints `Grid` matches `HintComputer.compute(state.board)` exactly
+
+### SCENARIO 2: Configuration errors — impossible mine count, non-positive dimensions
+
+**Scenario ID**: CLI-BE-001.1-S2
+
+**GIVEN**
+* `new_game` is imported from `minesweeper.cli.setup`, and `BoardGenerator.generate` raises `InvalidBoardConfig` when `mines > rows*cols`
+
+**WHEN**
+* `new_game(2, 2, 5, 42)` is called (5 mines on 4 cells)
+
+**THEN**
+* `InvalidBoardConfig` is raised, propagating unchanged from `BoardGenerator.generate` through `new_game`
+
+**WHEN**
+* `new_game(0, 3, 1, 42)` (rows = 0) and `new_game(3, -1, 1, 42)` (cols = -1) are called
+
+**THEN**
+* Each call raises a `ValueError` whose message names the offending dimension (`rows` for `0`, `cols` for `-1`) — non-positive dimensions are rejected before `BoardGenerator` is called (§8.3, validate at the boundary)
+
+---
+
+## CLI-FE-001.1: Argument parsing — `python -m minesweeper` CLI options
+
+**Parent**: CLI-STORY-001
+**Component**: GameLoop (entry point wiring), CommandParser is NOT used here (argparse only)
+**Architecture References**:
+- [02 §2.4 Operating Environment — E2 runtime invocation `python -m minesweeper`](../../architecture/02-constraints.md#24-operating-environment)
+- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout — `__main__.py` entry point](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [07 §7.4 Configuration](../../architecture/07-deployment-view.md#74-configuration)
+- [08 §8.3 Input Validation — validate at the boundary](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
+
+AS A Player
+I WANT `python -m minesweeper` to accept `--rows`, `--cols`, `--mines` and `--seed` with sensible defaults (9x9, 10 mines, seed 42)
+SO THAT I can start a game with one command and choose a reproducible configuration when I want one
+
+### SCENARIO 1: Explicit options, defaults, invalid input, and --help
+
+**Scenario ID**: CLI-FE-001.1-S1
+
+**GIVEN**
+* `minesweeper/__main__.py` uses `argparse` with four options `--rows`, `--cols`, `--mines`, `--seed` (all integers), defaults `rows=9, cols=9, mines=10, seed=42`
+
+**WHEN**
+* `python -m minesweeper --rows 3 --cols 3 --mines 1 --seed 42` runs as a subprocess
+
+**THEN**
+* The process exits with code `0` and prints the header `Minesweeper 3x3 · 1 mine · status: playing` followed by exactly 3 grid lines, each `"..."`
+* Running `python -m minesweeper` with no options exits with code `0` and prints `Minesweeper 9x9 · 10 mines · status: playing` (defaults: 9x9, 10 mines, seed 42)
+
+**WHEN**
+* `python -m minesweeper --rows x` runs (non-integer argument)
+
+**THEN**
+* The process exits with a non-zero exit code and prints an argparse error message naming the invalid `--rows` value
+
+**WHEN**
+* `python -m minesweeper --help` runs
+
+**THEN**
+* The process exits with code `0` and the usage text lists all four options: `--rows`, `--cols`, `--mines`, `--seed`
+
+---
+
+## CLI-INFRA-001.1: Docker build — setup and entry-point modules and their tests are present in the image
+
+**Parent**: CLI-STORY-001
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+
+AS A Developer
+I WANT `docker build -t kata-tests .` to succeed with the new modules `minesweeper/__main__.py` and `minesweeper/cli/setup.py` and their mirrored test file present in the image
+SO THAT the Docker image stays a reproducible, self-contained environment in which the entry point can also be smoke-checked
+
+### SCENARIO 1: Docker build succeeds, new files are present, and the entry point runs in the image
+
+**Scenario ID**: CLI-INFRA-001.1-S1
+
+**GIVEN**
+* The repo root contains a `Dockerfile` based on `python:3.12-slim`
+* `requirements.txt` lists exactly one package: `pytest` (pinned, test-time only)
+* `minesweeper/__main__.py` and `minesweeper/cli/setup.py` exist
+* `tests/cli/test_setup.py` exists and mirrors `minesweeper/cli/setup.py` (convention C6)
+
+**WHEN**
+* `docker build -t kata-tests .` is run from the repo root
+
+**THEN**
+* The build exits with code `0`
+* `minesweeper/__main__.py` and `minesweeper/cli/setup.py` are present inside the image at the expected paths
+* `tests/cli/test_setup.py` is present inside the image (convention C6)
+* No third-party runtime package beyond `pytest` is installed (setup and `__main__` use only the standard library and the domain core)
+
+**WHEN**
+* `docker run --rm kata-tests python -m minesweeper --help` is run
+
+**THEN**
+* The container exits with code `0` and the usage text lists `--rows`, `--cols`, `--mines`, `--seed`
+
+---
+
+## CLI-INFRA-001.2–001.4: N/A — covered by GAME-STORY-001 INFRA stories (same Docker image, no new files beyond setup.py and __main__.py, no new logging)
+
+**Parent**: CLI-STORY-001
+**Architecture References**:
+- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the setup story's new tests in `tests/cli/test_setup.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-001 adds only two new source files (`minesweeper/cli/setup.py`, `minesweeper/__main__.py`) and one mirrored test file (`tests/cli/test_setup.py`), all covered by CLI-INFRA-001.1 above. The factory holds no data store (the `GameState`, board `Grid`, and hints `Grid` are immutable in-memory values; a pytest test in the GAME-STORY-001 INFRA scenarios already proves nothing is written to disk, and there is no GameLoop command cycle yet — that is CLI-STORY-004) and no logging (`setup` and `__main__` write the rendered board to stdout only and stay silent on stderr per chapter 8.4; a fatal `InvalidBoardConfig` or `ValueError` from `new_game` must exit with a non-zero code and a clear message on stderr, §8.2, which `__main__` implements as a plain `raise`/`SystemExit` with no logger). Note: the separate playable `minesweeper` Docker image (`docker run -it --rm minesweeper` starting the interactive game) belongs to CLI-STORY-004's INFRA, not this story — CLI-STORY-001 ships only the entry point and the setup factory inside the existing `kata-tests` image — so no new INFRA work beyond CLI-INFRA-001.1 is required for CLI-STORY-001.
