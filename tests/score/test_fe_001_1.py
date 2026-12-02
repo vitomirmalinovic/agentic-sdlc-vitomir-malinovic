@@ -1,4 +1,4 @@
-"""SCORE-FE-001.1-S1: elapsed time is saved and announced on win."""
+"""SCORE-FE-001.1: elapsed time saved on win; worse time does not overwrite record."""
 
 import io
 from pathlib import Path
@@ -56,3 +56,43 @@ def test_score_fe_001_1_s1_given_win_when_loop_runs_then_elapsed_saved_announced
 
     # AND save was called with the updated scores dict
     mock_adapter.save.assert_called_once_with(score_path, {"beginner": 0.1})
+
+
+def test_score_fe_001_1_s2_given_prior_best_when_worse_time_then_save_keeps_record(
+    monkeypatch,
+):
+    # GIVEN a GameLoop wired with scores={'beginner': 30.0}; new elapsed time is worse
+    from minesweeper.cli.loop import GameLoop, GameSession
+    from minesweeper.score.adapter import ScoreAdapter
+
+    mock_adapter = MagicMock(spec=ScoreAdapter)
+    # update_best_time returns old best because new time is worse
+    mock_adapter.update_best_time.return_value = {"beginner": 30.0}
+    mock_adapter.save.return_value = None
+
+    score_path = Path("/tmp/test_scores2.json")
+    scores = {"beginner": 30.0}
+
+    session = GameSession(rows=2, cols=2, mines=1, seed=42)
+    state = session.state
+    rows, cols = state.dimensions
+    safe_cells = [
+        (r, c) for r in range(rows) for c in range(cols) if state.board.at(r, c) != "*"
+    ]
+    reveal_cmds = "\n".join(f"r {r} {c}" for r, c in safe_cells)
+    stream_in = io.StringIO(reveal_cmds + "\nq\n")
+    stream_out = io.StringIO()
+
+    # WHEN GameLoop.run is called; it wins and calls update_best_time + save
+    GameLoop.run(
+        session,
+        stream_in,
+        stream_out,
+        score_adapter=mock_adapter,
+        score_path=score_path,
+        scores=scores,
+        difficulty="beginner",
+    )
+
+    # THEN save was called with the dict from update_best_time (old best preserved)
+    mock_adapter.save.assert_called_once_with(score_path, {"beginner": 30.0})
