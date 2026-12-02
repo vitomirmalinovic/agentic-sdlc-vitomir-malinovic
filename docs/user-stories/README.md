@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 6/10 approved · 1 drafted · Overall: 9/13 approved · 9/13 implemented
+CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 7/10 approved · 0 drafted · Overall: 10/13 approved · 10/13 implemented
 
-> CORE generation is complete. BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005, CLI-STORY-002, CLI-STORY-003 and CLI-STORY-001 are implemented. CLI-STORY-004 (interactive loop, restart, quit) is drafted, awaiting approval; after approval it is the next story to implement.
+> CORE generation is complete. BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005, CLI-STORY-002, CLI-STORY-003, CLI-STORY-001 and CLI-STORY-004 are implemented. GAME-STORY-003 (flag and unflag suspected mines) is the next story to generate.
 
 ## Prioritized story list
 
@@ -25,7 +25,7 @@ CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 6/10 ap
 | 2 | BOARD-STORY-002 | Compute the hint field with 8-neighbour counts | BOARD | 11 | CORE | ✅ implemented |
 | 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ implemented |
 | 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | ✅ implemented |
-| 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | 🟡 drafted |
+| 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | ✅ implemented |
 | 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ✅ implemented |
 | 7 | GAME-STORY-004 | Detect win when all safe cells are revealed | GAME | 9 | SUPPORTING | ✅ implemented |
 | 8 | GAME-STORY-005 | Detect loss when a mine is revealed | GAME | 9 | SUPPORTING | ✅ implemented |
