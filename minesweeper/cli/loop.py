@@ -7,6 +7,7 @@ the rendered board back to an injected stream.  No terminal globals, no
 randomness outside the seed passed to ``new_game``.
 """
 
+import time
 from contextlib import suppress
 from pathlib import Path
 from typing import IO
@@ -67,15 +68,21 @@ class GameLoop:
         stream_out: IO[str],
         score_adapter=None,
         score_path: Path | None = None,
+        scores: dict | None = None,
+        difficulty: str | None = None,
     ) -> int:
         """Drive *session* from *stream_in* to *stream_out*; return exit code 0.
 
         Optional *score_adapter* and *score_path* are used to persist a best
-        time after a win.  If *score_adapter* is ``None`` (the default), no
-        save is attempted.  Any ``OSError`` from ``score_adapter.save`` is
-        caught here so a permission failure never crashes the loop (ADR-006).
+        time after a win.  *scores* is the current best-times dict (defaults to
+        ``{}`` when not supplied) and *difficulty* names the game difficulty.
+        Any ``OSError`` from ``score_adapter.save`` is caught here so a
+        permission failure never crashes the loop (ADR-006).
         """
         Renderer.print_board(session.state, out=stream_out)
+        if score_adapter is not None and scores:
+            stream_out.write(score_adapter.format_best_times(scores) + "\n")
+        start_time = time.monotonic()
 
         while True:
             line = stream_in.readline()
@@ -95,10 +102,16 @@ class GameLoop:
                     stream_out.write(f"{message}\n")
 
                 if state.status == "won":
-                    stream_out.write("You won!\n")
+                    elapsed = time.monotonic() - start_time
+                    stream_out.write(f"You won! Time: {elapsed:.1f}s\n")
                     if score_adapter is not None:
+                        updated = score_adapter.update_best_time(
+                            scores if scores is not None else {},
+                            difficulty if difficulty is not None else "custom",
+                            elapsed,
+                        )
                         with suppress(OSError):
-                            score_adapter.save(score_path, {})
+                            score_adapter.save(score_path, updated)
 
             Renderer.print_board(session.state, out=stream_out)
 
