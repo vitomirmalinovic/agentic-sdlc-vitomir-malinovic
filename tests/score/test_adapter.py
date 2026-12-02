@@ -131,3 +131,26 @@ def test_score_be_002_2_s2_given_oserror_when_save_then_swallows_and_warns(
     assert len(warnings) == 1
     msg = warnings[0].message
     assert "Permission denied" in msg or str(path) in msg
+
+
+def test_save_oserror_logs_warning(tmp_path, monkeypatch, caplog, capsys):
+    # SCORE-INFRA-001.4-S1
+    # GIVEN Path.write_text raises OSError("Permission denied")
+    from pathlib import Path
+
+    def deny(self, *args, **kwargs):
+        raise OSError("Permission denied")
+
+    monkeypatch.setattr(Path, "write_text", deny)
+    path = tmp_path / "scores.json"
+
+    # WHEN ScoreAdapter.save is called
+    with caplog.at_level(logging.WARNING):
+        ScoreAdapter.save(path, {"beginner": 42.5})
+
+    # THEN a WARNING record names the failure and nothing reaches stdout
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert warnings
+    message = warnings[0].getMessage()
+    assert "Permission denied" in message or str(path) in message
+    assert capsys.readouterr().out == ""
