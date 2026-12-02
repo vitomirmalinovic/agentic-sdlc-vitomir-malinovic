@@ -106,3 +106,28 @@ def test_score_be_002_2_s1_given_new_path_when_save_then_file_written(tmp_path):
     # Clean up: remove the file so the board-infra no-scores-artifact guard
     # (test_board_infra_002_3_s2) does not find it after the subprocess run.
     path.unlink(missing_ok=True)
+
+
+def test_score_be_002_2_s2_given_oserror_when_save_then_swallows_and_warns(
+    tmp_path, caplog, monkeypatch
+):
+    # GIVEN ScoreAdapter.save is monkeypatched so the write raises OSError
+    from pathlib import Path
+
+    path = tmp_path / "scores.json"
+    data = {"beginner": 37.1}
+
+    def _raise_oserror(*args, **kwargs):
+        raise OSError("Permission denied")
+
+    monkeypatch.setattr(Path, "write_text", _raise_oserror)
+
+    # WHEN ScoreAdapter.save is called
+    with caplog.at_level(logging.WARNING, logger="minesweeper"):
+        ScoreAdapter.save(path, data)  # must not raise
+
+    # THEN no exception propagated and exactly one WARNING mentioning the error
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    msg = warnings[0].message
+    assert "Permission denied" in msg or str(path) in msg
