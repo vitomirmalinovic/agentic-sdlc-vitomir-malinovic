@@ -1,11 +1,12 @@
 """Tests for CLI-INFRA-004.1-S1: Docker — loop tests and playable image."""
 
+import io
 import json
 import re
 import sys
 from pathlib import Path
 
-from minesweeper.cli.loop import GameSession
+from minesweeper.cli.loop import GameLoop, GameSession
 from minesweeper.cli.parser import CommandParseError, CommandParser, Quit, Restart
 from minesweeper.cli.setup import new_game
 from minesweeper.game.engine import GameEngine, Reveal
@@ -212,3 +213,45 @@ def test_cli_be_004_1_s2c_given_out_of_bounds_when_reveal_then_nonfatal_message(
     assert message.startswith("invalid move:")
     assert "(5, 5)" in message
     assert _visibility_grid(state) == before
+
+
+def test_cli_fe_004_1_s1_given_scripted_input_when_run_then_17_lines_zero(capsys):
+    # GIVEN a fresh 3x3 session and captured streams with a scripted session
+    session = GameSession(3, 3, 1, 42)
+    stream_in = io.StringIO("reveal 0 0\nrestart\njunk\nquit\n")
+    stream_out = io.StringIO()
+
+    # WHEN GameLoop.run drives the session from stream_in to stream_out
+    exit_code = GameLoop.run(session, stream_in=stream_in, stream_out=stream_out)
+
+    # THEN it returns exactly 0, no exception propagates, and stderr is empty
+    assert exit_code == 0
+    assert capsys.readouterr().err == ""
+
+    # and stdout is exactly the opening board, the revealed board, the
+    # restarted board, the invalid-command line, and the re-rendered board
+    header = "Minesweeper 3x3 · 1 mine · status: playing"
+    assert stream_out.getvalue().splitlines() == [
+        header,
+        "...",
+        "...",
+        "...",
+        header,
+        "1..",
+        "...",
+        "...",
+        header,
+        "...",
+        "...",
+        "...",
+        "invalid command: unknown command: 'junk'",
+        header,
+        "...",
+        "...",
+        "...",
+    ]
+
+    # and the restart board is identical to the opening board (all hidden),
+    # while quit adds no board and no line of its own
+    lines = stream_out.getvalue().splitlines()
+    assert lines[8:12] == lines[0:4]
