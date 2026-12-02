@@ -7,9 +7,18 @@ from pathlib import Path
 
 from minesweeper.cli.loop import GameSession
 from minesweeper.cli.parser import CommandParseError, CommandParser, Quit, Restart
+from minesweeper.cli.setup import new_game
+from minesweeper.game.engine import GameEngine, Reveal
+from minesweeper.game.state import GameState
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLAY_DOCKERFILE = REPO_ROOT / "Dockerfile.play"
+
+
+def _visibility_grid(state: GameState) -> list[list[str]]:
+    """Return a state's per-cell visibility as a nested list of strings."""
+    rows, cols = state.dimensions
+    return [[state.visibility_at(r, c) for c in range(cols)] for r in range(rows)]
 
 
 def _dockerfile_instruction(path: Path, name: str) -> list[str] | None:
@@ -151,3 +160,55 @@ def test_cli_be_004_1_s1c_given_loop_module_when_inspected_then_no_stream_or_fil
     assert not hasattr(session, "stream")
     assert not hasattr(session, "stream_in")
     assert not hasattr(session, "stream_out")
+
+
+def test_cli_be_004_1_s2a_given_fresh_session_when_reveal_then_engine_state():
+    # GIVEN a fresh GameSession(3, 3, 1, 42) whose opening state is new_game
+    session = GameSession(3, 3, 1, 42)
+    initial = session.state
+    assert initial == new_game(3, 3, 1, 42)
+    assert initial.board.at(0, 1) == "*"
+    assert _visibility_grid(initial) == [["hidden"] * 3 for _ in range(3)]
+
+    # WHEN the controller handles Reveal(0, 0)
+    state, message, should_exit = session.handle(Reveal(0, 0))
+
+    # THEN it matches GameEngine.apply for the same action
+    assert state == GameEngine.apply(initial, Reveal(0, 0))
+    assert state.visibility_at(0, 0) == "revealed"
+    assert state.status == "playing"
+    assert message is None
+    assert should_exit is False
+
+
+def test_cli_be_004_1_s2b_given_revealed_session_when_restart_then_initial_board():
+    # GIVEN a session after one reveal, with the opening state captured
+    session = GameSession(3, 3, 1, 42)
+    initial = session.state
+    session.handle(Reveal(0, 0))
+
+    # WHEN the controller handles Restart()
+    state, message, should_exit = session.handle(Restart())
+
+    # THEN seed 42 rebuilds the identical opening board
+    assert state == initial
+    assert _visibility_grid(state) == [["hidden"] * 3 for _ in range(3)]
+    assert state.status == "playing"
+    assert message is None
+    assert should_exit is False
+
+
+def test_cli_be_004_1_s2c_given_out_of_bounds_when_reveal_then_nonfatal_message():
+    # GIVEN a fresh 3x3 session and its current visibility grid
+    session = GameSession(3, 3, 1, 42)
+    before = _visibility_grid(session.state)
+
+    # WHEN the controller handles Reveal(5, 5) outside the 3x3 board
+    state, message, should_exit = session.handle(Reveal(5, 5))
+
+    # THEN it stays alive with an invalid-move message and unchanged grid
+    assert should_exit is False
+    assert message is not None
+    assert message.startswith("invalid move:")
+    assert "(5, 5)" in message
+    assert _visibility_grid(state) == before
