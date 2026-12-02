@@ -77,8 +77,11 @@ class GameLoop:
         time after a win.  *scores* is the current best-times dict (defaults to
         ``{}`` when not supplied) and *difficulty* names the game difficulty.
         Any ``OSError`` from ``score_adapter.save`` is caught here so a
-        permission failure never crashes the loop (ADR-006).
+        permission failure never crashes the loop (ADR-006).  The win is
+        announced and recorded once, on the transition into ``won``; a
+        restart resets the clock.
         """
+        scores = dict(scores) if scores is not None else {}
         Renderer.print_board(session.state, out=stream_out)
         if score_adapter is not None and scores:
             stream_out.write(score_adapter.format_best_times(scores) + "\n")
@@ -97,21 +100,24 @@ class GameLoop:
             if isinstance(action, CommandParseError):
                 stream_out.write(f"invalid command: {action.message}\n")
             else:
+                previous_status = session.state.status
                 state, message, _should_exit = session.handle(action)
                 if message is not None:
                     stream_out.write(f"{message}\n")
+                if isinstance(action, Restart):
+                    start_time = time.monotonic()
 
-                if state.status == "won":
+                if state.status == "won" and previous_status != "won":
                     elapsed = time.monotonic() - start_time
                     stream_out.write(f"You won! Time: {elapsed:.1f}s\n")
                     if score_adapter is not None:
-                        updated = score_adapter.update_best_time(
-                            scores if scores is not None else {},
+                        scores = score_adapter.update_best_time(
+                            scores,
                             difficulty if difficulty is not None else "custom",
                             elapsed,
                         )
                         with suppress(OSError):
-                            score_adapter.save(score_path, updated)
+                            score_adapter.save(score_path, scores)
 
             Renderer.print_board(session.state, out=stream_out)
 
