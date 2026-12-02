@@ -60,3 +60,18 @@ def test_score_be_001_2_s1_given_empty_scores_when_format_then_no_records_msg():
 
     # THEN the result is the 'No records yet.' string
     assert result == "No records yet."
+
+
+def test_score_be_001_2_s2_given_non_empty_scores_when_format_then_sorted_alpha():
+    """SCORE-BE-001.2-S2: format_best_times returns sorted alphabetical listing."""
+    from minesweeper.score.adapter import ScoreAdapter
+
+    # GIVEN a non-empty scores dict with difficulties in reverse alphabetical order
+    scores = {"expert": 120.3, "beginner": 42.5}
+
+    # WHEN format_best_times is called
+    result = ScoreAdapter.format_best_times(scores)
+
+    # THEN the result lists difficulties alphabetically with their times
+    expected = "Best times:\n  beginner: 42.5s\n  expert: 120.3s"
+    assert result == expected
