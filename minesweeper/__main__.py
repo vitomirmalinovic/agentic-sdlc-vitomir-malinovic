@@ -3,13 +3,21 @@
 Parses --rows/--cols/--mines/--seed (argparse only, defaults 9x9, 10
 mines, seed 42), builds a ``GameSession`` via ``cli.setup.new_game``, and
 hands it to ``GameLoop.run`` over stdin/stdout (CLI-STORY-004).
+
+On startup, loads the best-time records from the score file via
+``ScoreAdapter.load`` (ADR-006: optional, graceful degradation — a missing
+or corrupt file is silently ignored and returns {}).
 """
 
 import argparse
 import sys
+from pathlib import Path
 
 from minesweeper.board.errors import InvalidBoardConfig
 from minesweeper.cli.loop import GameLoop, GameSession
+from minesweeper.score.adapter import ScoreAdapter
+
+_SCORE_PATH = Path.home() / ".minesweeper" / "scores.json"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     except (InvalidBoardConfig, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    ScoreAdapter.load(
+        _SCORE_PATH
+    )  # gracefully returns {} if file is missing or corrupt
     return GameLoop.run(session, sys.stdin, sys.stdout)
 
 

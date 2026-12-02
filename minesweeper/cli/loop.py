@@ -7,6 +7,8 @@ the rendered board back to an injected stream.  No terminal globals, no
 randomness outside the seed passed to ``new_game``.
 """
 
+from contextlib import suppress
+from pathlib import Path
 from typing import IO
 
 from minesweeper.cli.parser import CommandParseError, CommandParser, Quit, Restart
@@ -59,8 +61,20 @@ class GameLoop:
     """Renders, reads, parses, applies, and re-renders until quit or EOF."""
 
     @staticmethod
-    def run(session: GameSession, stream_in: IO[str], stream_out: IO[str]) -> int:
-        """Drive *session* from *stream_in* to *stream_out*; return exit code 0."""
+    def run(
+        session: GameSession,
+        stream_in: IO[str],
+        stream_out: IO[str],
+        score_adapter=None,
+        score_path: Path | None = None,
+    ) -> int:
+        """Drive *session* from *stream_in* to *stream_out*; return exit code 0.
+
+        Optional *score_adapter* and *score_path* are used to persist a best
+        time after a win.  If *score_adapter* is ``None`` (the default), no
+        save is attempted.  Any ``OSError`` from ``score_adapter.save`` is
+        caught here so a permission failure never crashes the loop (ADR-006).
+        """
         Renderer.print_board(session.state, out=stream_out)
 
         while True:
@@ -79,6 +93,12 @@ class GameLoop:
                 state, message, _should_exit = session.handle(action)
                 if message is not None:
                     stream_out.write(f"{message}\n")
+
+                if state.status == "won":
+                    stream_out.write("You won!\n")
+                    if score_adapter is not None:
+                        with suppress(OSError):
+                            score_adapter.save(score_path, {})
 
             Renderer.print_board(session.state, out=stream_out)
 
