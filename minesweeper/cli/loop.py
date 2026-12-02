@@ -80,6 +80,8 @@ class GameLoop:
         permission failure never crashes the loop (ADR-006).
         """
         Renderer.print_board(session.state, out=stream_out)
+        if score_adapter is not None and scores:
+            stream_out.write(score_adapter.format_best_times(scores) + "\n")
         start_time = time.monotonic()
 
         while True:
