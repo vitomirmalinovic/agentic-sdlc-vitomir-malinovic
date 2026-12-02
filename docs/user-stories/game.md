@@ -1139,3 +1139,214 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 **Parent**: GAME-STORY-005
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist and run the loss-detection tests, because loss detection adds no new modules under `minesweeper/` or `tests/` — the transition lives inside the existing `GameEngine.apply` and is exercised by the existing `tests/game/test_engine.py`. Loss detection introduces no data store (the lost status is an in-memory `GameState` transition only, already proven in-memory by GAME-INFRA-001.3) and no logging (the domain stays silent per chapter 8.4, already proven by GAME-INFRA-001.4), so no new INFRA work is required for GAME-STORY-005.
+
+---
+
+# GAME-STORY-003: Flag and unflag suspected mines
+
+**Priority**: SUPPORTING
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F5, F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — out-of-bounds is a domain error](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.1 Domain Terms — Flag, Status](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+
+## Original Story
+
+AS A Player
+I WANT to flag a hidden cell I suspect is a mine, and remove the flag again
+SO THAT I can mark my deductions without revealing anything
+
+A `Flag(row, col)` action is a toggle handled by the same pure `GameEngine.apply`
+`(state, action) → state` transition as `Reveal`
+([§6.6](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)): a `"hidden"` cell
+becomes `"flagged"`, a `"flagged"` cell becomes `"hidden"`, and a `"revealed"` cell is unchanged.
+Flags never reveal and never affect win/lose (F5, F6): flagging every mine does not win, and the
+status is never changed by a `Flag`. A `Flag` on a `won` or `lost` state is an idempotent no-op, and
+an out-of-bounds `Flag` raises `CellOutOfBoundsError` exactly like an out-of-bounds `Reveal`. The
+already-implemented rule that a `Reveal` on a flagged cell reveals it (GAME-BE-004.1-S4) is kept.
+In the CLI, `flag r c` / `f r c` now toggles the `F` marker that the Renderer already draws
+(CLI-STORY-002) instead of being applied as a reveal.
+
+### SCENARIO 1: Flagging a hidden cell marks it, flagging it again removes the mark
+
+**Scenario ID**: GAME-STORY-003-S1
+
+**GIVEN**
+* A 2×2 `GameState` with mine at `(0,0)` and hint `Grid` `[["*","1"],["1","1"]]`
+* All cells are `"hidden"`; `status == "playing"`
+
+**WHEN**
+* `flagged = GameEngine.apply(state, Flag(0, 0))`
+* `unflagged = GameEngine.apply(flagged, Flag(0, 0))`
+
+**THEN**
+* `flagged.visibility_at(0, 0) == "flagged"` and every other cell is still `"hidden"`
+* `flagged.status == "playing"` (flagging the only mine does not win)
+* `unflagged == state` (the toggle returns to the original state)
+* The original `state.visibility_at(0, 0) == "hidden"` (input unchanged)
+
+### SCENARIO 2: A flag on a revealed cell or on a finished game changes nothing
+
+**Scenario ID**: GAME-STORY-003-S2
+
+**GIVEN**
+* The same 2×2 board; `(0,1)` is `"revealed"`, the rest `"hidden"`, `status == "playing"`
+* A `lost_state` of the same board with `(0,0)` `"revealed"` and `status == "lost"`
+
+**WHEN**
+* `GameEngine.apply(state, Flag(0, 1))` and `GameEngine.apply(lost_state, Flag(1, 1))` are called
+
+**THEN**
+* The first call returns a state equal to `state` (`(0,1)` stays `"revealed"`)
+* The second call returns a state equal to `lost_state` (`(1,1)` stays `"hidden"`, status `"lost"`)
+
+---
+
+## GAME-BE-003.1: GameEngine.apply — flag toggle transition
+
+**Parent**: GAME-STORY-003
+**Component**: GameEngine (`game/engine.py`)
+**Architecture References**:
+- [01 §1.2 Requirements Overview — F5, F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+
+AS A Developer
+I WANT `GameEngine.apply` to accept a `Flag` action and toggle the target cell between `"hidden"` and `"flagged"`
+SO THAT flagging is part of the same pure, BDD-ready `(state, action) → state` function as revealing (goal F5)
+
+### SCENARIO 1: A hidden cell becomes flagged; nothing else changes
+
+**Scenario ID**: GAME-BE-003.1-S1
+
+**GIVEN**
+* A 3×3 `GameState`: mines at `(0,0)` and `(2,2)`, all cells `"hidden"`, `status == "playing"`
+
+**WHEN**
+* `next = GameEngine.apply(state, Flag(1, 1))`
+
+**THEN**
+* `next.visibility_at(1, 1) == "flagged"`
+* Every other cell is still `"hidden"` and `next.status == "playing"`
+* `state.visibility_at(1, 1) == "hidden"` (the input state is not mutated)
+* `GameEngine.apply` performs no I/O, writes no file, and uses no randomness
+
+### SCENARIO 2: A flagged cell becomes hidden again
+
+**Scenario ID**: GAME-BE-003.1-S2
+
+**GIVEN**
+* The 3×3 `GameState` of SCENARIO 1 with `(1,1)` `"flagged"`
+
+**WHEN**
+* `next = GameEngine.apply(flagged_state, Flag(1, 1))`
+
+**THEN**
+* `next.visibility_at(1, 1) == "hidden"`
+* `next` equals the all-hidden initial state
+
+### SCENARIO 3: Revealed cells, finished games and out-of-bounds targets
+
+**Scenario ID**: GAME-BE-003.1-S3
+
+**GIVEN**
+* The 2×2 board with mine at `(0,0)`: one `playing` state with `(0,1)` `"revealed"`, one `won` state and one `lost` state
+
+**WHEN**
+* `Flag(0, 1)` is applied to the `playing` state, `Flag(0, 0)` to the `won` state and `Flag(1, 1)` to the `lost` state
+* `Flag(2, 0)` is applied to the `playing` state
+
+**THEN**
+* Each of the first three calls returns a state equal to its input
+* `Flag(2, 0)` raises `CellOutOfBoundsError`
+
+### SCENARIO 4: Flagging every mine does not win the game
+
+**Scenario ID**: GAME-BE-003.1-S4
+
+**GIVEN**
+* The 3×3 `GameState` of SCENARIO 1 (mines at `(0,0)` and `(2,2)`, all `"hidden"`)
+
+**WHEN**
+* `Flag(0, 0)` and then `Flag(2, 2)` are applied
+
+**THEN**
+* Both mine cells are `"flagged"` and `next.status == "playing"` (only revealing every safe cell wins, F6)
+
+---
+
+## GAME-FE-003.1: CLI — the flag command toggles the `F` marker
+
+**Parent**: GAME-STORY-003
+**Component**: GameLoop (`cli/loop.py`), Renderer (`cli/renderer.py`)
+**Architecture References**:
+- [05 §5.4 Presentation context — GameLoop, Renderer](../../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.4 Logging and Diagnostics — board on stdout](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+
+AS A Player
+I WANT `f r c` typed in the game loop to show `F` on that cell and a second `f r c` to remove it
+SO THAT I can see my flags on the board and correct them
+
+### SCENARIO 1: `f 0 0` twice in a seeded session shows then removes the `F`
+
+**Scenario ID**: GAME-FE-003.1-S1
+
+**GIVEN**
+* A `GameSession(rows=3, cols=3, mines=1, seed=42)` (mine at `(0,1)`) driven by `GameLoop.run`
+* `stdin` supplies the lines `f 0 1`, `f 0 1`, `quit`
+
+**WHEN**
+* `GameLoop.run(session, stdin, stdout)` runs to completion
+
+**THEN**
+* It returns `0`
+* The second rendered board has `F` at row 0, column 1 and every other cell `.`
+* The third rendered board is identical to the opening board (all `.`)
+* No cell was revealed and the status line stays `status: playing`
+
+---
+
+## GAME-INFRA-003.1: Docker build — flag logic present in the image
+
+**Parent**: GAME-STORY-003
+**Architecture References**:
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+
+AS A Developer
+I WANT `docker build -t kata-tests .` to succeed with the flag logic inside `game/engine.py`
+SO THAT the flag tests run in the same reproducible container as every other domain test
+
+### SCENARIO 1: The image contains the flag logic and its tests
+
+**Scenario ID**: GAME-INFRA-003.1-S1
+
+**GIVEN**
+* `minesweeper/game/engine.py` handles `Flag` actions and imports only `minesweeper.game.state` and the standard library
+* `tests/game/test_engine.py` contains the flag scenarios (convention C6)
+
+**WHEN**
+* `docker build -t kata-tests .` and `docker run --rm kata-tests` are run
+
+**THEN**
+* The build exits `0` and the flag tests are collected and pass inside the image
+* No third-party runtime package beyond `pytest` is installed
+
+---
+
+## GAME-INFRA-003.2–003.4: N/A — covered by GAME-STORY-001 INFRA stories (same Docker image, no new files, no new logging)
+
+**Parent**: GAME-STORY-003
+
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` image, the pre-commit `docker-test` hook and the GitHub Actions workflow already run `tests/game/test_engine.py`. The flag toggle adds no new module, no data store (it is an in-memory `GameState` transition) and no logging (the domain stays silent per chapter 8.4), so no new INFRA work is required for GAME-STORY-003.
