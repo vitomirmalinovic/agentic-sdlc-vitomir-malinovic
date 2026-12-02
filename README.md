@@ -8,8 +8,21 @@ In this course I build AI agents for each phase of the software development life
 - [x] Module 2: Software Architecture — arc42 design agent
 - [x] Module 3: Software Requirements — user story derivation agent
 - [x] Module 4: CI/CD — deployment pipeline agent
-- [ ] Module 5: TDD/BDD — multi-agent testing system
-- [ ] Module 6: Final Project — team software factory
+- [x] Module 5: TDD/BDD — multi-agent testing system
+- [x] Module 6: Final Project — team software factory
+
+## Quick Start
+
+On any machine with Docker (or Python 3.12+) and Bash:
+
+```bash
+git clone https://github.com/vitomirmalinovic/agentic-sdlc-vitomir-malinovic.git
+cd agentic-sdlc-vitomir-malinovic
+./scripts/run.sh setup     # check tools, build the images
+./scripts/run.sh test      # run the full pytest suite
+./scripts/run.sh play      # play (r ROW COL, f ROW COL, restart, quit)
+./scripts/run.sh docs      # build the Sphinx docs -> docs/sphinx/_build/html/index.html
+```
 
 ## Architecture
 
@@ -54,3 +67,26 @@ docker run --rm kata-tests       # run the tests in the container
 The `docker-test` pre-commit hook ([scripts/hooks/docker-test.sh](scripts/hooks/docker-test.sh))
 runs the same build and tests before each commit, and skips with a warning when Docker is not
 installed.
+
+## Final Project (Module 6)
+
+An orchestrator agent ([.kiro/agents/orchestrator-agent.json](.kiro/agents/orchestrator-agent.json),
+with the same team mirrored for OpenCode in [.opencode/agents/](.opencode/agents/)) drives the other
+agents through the full loop for every user story: bundle → issue → branch → one test-first commit
+per scenario → PR → merge. All 13 stories in [docs/user-stories/](docs/user-stories/README.md) are
+implemented.
+
+```bash
+kiro-cli chat --tui --agent orchestrator-agent
+opencode run --agent orchestrator-agent "Continue Module 6 ..."
+```
+
+## Documentation
+
+[docs/sphinx/](docs/sphinx/) builds one HTML site from the arc42 chapters, the user-story bundles,
+a usage guide and the API reference generated from the docstrings (Sphinx + MyST + Furo, pinned in
+[docs/sphinx/requirements.txt](docs/sphinx/requirements.txt), kept out of the stdlib-only runtime).
+
+```bash
+./scripts/run.sh docs
+```
