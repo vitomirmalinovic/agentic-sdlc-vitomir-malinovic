@@ -38,6 +38,20 @@ class ScoreAdapter:
         return dict(scores)
 
     @staticmethod
+    def format_best_times(scores: dict) -> str:
+        """Return a human-readable string of best times per difficulty.
+
+        Difficulties are sorted alphabetically. Returns ``'No records yet.'``
+        if *scores* is empty.
+        """
+        if not scores:
+            return "No records yet."
+        lines = ["Best times:"]
+        for difficulty in sorted(scores):
+            lines.append(f"  {difficulty}: {scores[difficulty]:.1f}s")
+        return "\n".join(lines)
+
+    @staticmethod
     def save(path, data: dict) -> None:
         """Write *data* as JSON to *path*, creating parent dirs. Swallows OSError."""
         p = Path(path)

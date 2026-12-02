@@ -1,4 +1,7 @@
-"""Tests for SCORE-BE-001.1: ScoreAdapter.update_best_time."""
+"""Tests for SCORE-BE-001.1: ScoreAdapter.update_best_time.
+
+Also covers SCORE-BE-001.2: format_best_times.
+"""
 
 
 def test_score_be_001_1_s1_given_empty_scores_when_update_then_new_entry_added():
@@ -43,3 +46,17 @@ def test_score_be_001_1_s3_given_existing_record_when_worse_time_then_unchanged(
     # THEN the result keeps the original best time and the original dict is unchanged
     assert result == {"beginner": 42.5}
     assert scores == {"beginner": 42.5}
+
+
+def test_score_be_001_2_s1_given_empty_scores_when_format_then_no_records_msg():
+    """SCORE-BE-001.2-S1: format_best_times returns 'No records yet.' for empty dict."""
+    from minesweeper.score.adapter import ScoreAdapter
+
+    # GIVEN an empty scores dict
+    scores = {}
+
+    # WHEN format_best_times is called
+    result = ScoreAdapter.format_best_times(scores)
+
+    # THEN the result is the 'No records yet.' string
+    assert result == "No records yet."
