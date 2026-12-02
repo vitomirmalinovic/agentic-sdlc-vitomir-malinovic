@@ -27,6 +27,17 @@ class ScoreAdapter:
         return data
 
     @staticmethod
+    def update_best_time(scores: dict, difficulty: str, elapsed: float) -> dict:
+        """Return a new scores dict with *elapsed* as *difficulty*'s best time if lower.
+
+        Pure function: does not mutate *scores*. The caller decides when to persist.
+        """
+        current_best = scores.get(difficulty)
+        if current_best is None or elapsed < current_best:
+            return {**scores, difficulty: elapsed}
+        return dict(scores)
+
+    @staticmethod
     def save(path, data: dict) -> None:
         """Write *data* as JSON to *path*, creating parent dirs. Swallows OSError."""
         p = Path(path)
