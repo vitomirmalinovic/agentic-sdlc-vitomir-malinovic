@@ -255,3 +255,36 @@ def test_cli_fe_004_1_s1_given_scripted_input_when_run_then_17_lines_zero(capsys
     # while quit adds no board and no line of its own
     lines = stream_out.getvalue().splitlines()
     assert lines[8:12] == lines[0:4]
+
+
+def test_game_fe_003_1_s1_given_session_when_flag_twice_then_f_shown_then_removed():
+    # GIVEN a seeded 3x3 session (mine at (0,1)) and stdin "f 0 1", "f 0 1", "quit"
+    session = GameSession(rows=3, cols=3, mines=1, seed=42)
+    stdin = io.StringIO("f 0 1\nf 0 1\nquit\n")
+    stdout = io.StringIO()
+
+    # WHEN the loop runs to completion
+    exit_code = GameLoop.run(session, stdin, stdout)
+
+    # THEN it returns 0 and renders three boards (opening, flagged, unflagged)
+    assert exit_code == 0
+    lines = stdout.getvalue().splitlines()
+    boards = [
+        lines[i + 1 : i + 4]
+        for i, ln in enumerate(lines)
+        if ln.startswith("Minesweeper")
+    ]
+    assert len(boards) == 3
+    opening, flagged, unflagged = boards
+
+    # AND the flagged board shows F at (0,1) and every other cell hidden
+    assert opening == ["...", "...", "..."]
+    assert flagged == [".F.", "...", "..."]
+
+    # AND the second flag removes it again
+    assert unflagged == opening
+
+    # AND nothing was revealed and the game is still playing
+    status_lines = [ln for ln in lines if ln.startswith("Minesweeper")]
+    assert all("status: playing" in ln for ln in status_lines)
+    assert session.state.status == "playing"

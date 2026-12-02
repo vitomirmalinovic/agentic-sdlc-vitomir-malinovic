@@ -1,4 +1,6 @@
-"""GameEngine: pure (state, action) -> state reveal transition (GAME-BE-001.2).
+"""GameEngine: pure (state, action) -> state reveal and flag transitions.
+
+Reveal: GAME-BE-001.2 / GAME-BE-002 / 004 / 005. Flag toggle: GAME-BE-003.1.
 
 Behavior is added test-first by the GAME-BE-001.2 / GAME-BE-002 scenarios.
 """
@@ -49,8 +51,11 @@ class GameEngine:
     """
 
     @staticmethod
-    def apply(state: GameState, action: Reveal) -> GameState:
+    def apply(state: GameState, action: Reveal | Flag) -> GameState:
         """Return the next GameState after applying *action*.
+
+        A ``Flag`` toggles the target cell between ``"hidden"`` and
+        ``"flagged"``; it never reveals and never changes the status.
 
         When the target cell has hint ``"0"``, a BFS flood-fill cascades
         through the connected zero region and also reveals the non-zero,
@@ -70,6 +75,9 @@ class GameEngine:
         # Idempotent: game already over → no transition.
         if state.status in ("won", "lost"):
             return state
+
+        if isinstance(action, Flag):
+            return GameEngine._toggle_flag(state, r, c)
 
         # Idempotent: already revealed → return the same state unchanged.
         if state.visibility_at(r, c) == "revealed":
@@ -139,3 +147,14 @@ class GameEngine:
         new_status = "won" if all_safe_revealed else state.status
 
         return state.with_visibility(new_vis, status=new_status)
+
+    @staticmethod
+    def _toggle_flag(state: GameState, r: int, c: int) -> GameState:
+        """Toggle hidden <-> flagged at (r, c); a revealed cell is unchanged."""
+        current = state.visibility_at(r, c)
+        if current == "revealed":
+            return state
+        rows, cols = state.dimensions
+        vis = _copy_visibility(state, rows, cols)
+        vis[r][c] = "hidden" if current == "flagged" else "flagged"
+        return state.with_visibility(_frozen(vis))

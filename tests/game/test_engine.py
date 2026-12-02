@@ -10,7 +10,7 @@ import pytest
 
 from minesweeper.board.grid import Grid
 from minesweeper.board.hints import HintComputer
-from minesweeper.game.engine import CellOutOfBoundsError, GameEngine, Reveal
+from minesweeper.game.engine import CellOutOfBoundsError, Flag, GameEngine, Reveal
 from minesweeper.game.state import GameState
 
 
@@ -1153,3 +1153,180 @@ def test_game_story_005_s2_given_state_lost_when_reveal_safe_then_noop() -> None
 
     # AND next.visibility_at(1, 1) == "hidden" (safe cell not revealed)
     assert next_state.visibility_at(1, 1) == "hidden"
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-003: Flag and unflag suspected mines
+# ---------------------------------------------------------------------------
+
+
+def _flag_board_2x2() -> tuple[Grid, Grid]:
+    """2x2 board with the mine at (0,0) and hints [["*","1"],["1","1"]]."""
+    board = Grid(rows=2, cols=2, cells=[["*", "."], [".", "."]])
+    hints = Grid(rows=2, cols=2, cells=[["*", "1"], ["1", "1"]])
+    return board, hints
+
+
+def _flag_state_3x3() -> GameState:
+    """All-hidden 3x3 state with mines at (0,0) and (2,2)."""
+    board = Grid(
+        rows=3,
+        cols=3,
+        cells=[["*", ".", "."], [".", ".", "."], [".", ".", "*"]],
+    )
+    return GameState.initial(board=board, hints=HintComputer.compute(board))
+
+
+def test_game_be_003_1_s1_given_hidden_cell_when_flag_then_flagged_only_that_cell():
+    # GIVEN an all-hidden 3x3 state, mines at (0,0) and (2,2), status playing
+    state = _flag_state_3x3()
+
+    # WHEN next = GameEngine.apply(state, Flag(1, 1))
+    next_state = GameEngine.apply(state, Flag(1, 1))
+
+    # THEN (1,1) is flagged, every other cell is still hidden, status playing
+    assert next_state.visibility_at(1, 1) == "flagged"
+    for r in range(3):
+        for c in range(3):
+            if (r, c) != (1, 1):
+                assert next_state.visibility_at(r, c) == "hidden"
+    assert next_state.status == "playing"
+
+    # AND the input state is not mutated
+    assert state.visibility_at(1, 1) == "hidden"
+
+
+def test_game_be_003_1_s2_given_flagged_cell_when_flag_then_hidden_again():
+    # GIVEN the 3x3 state with (1,1) flagged
+    initial = _flag_state_3x3()
+    flagged_state = GameEngine.apply(initial, Flag(1, 1))
+
+    # WHEN next = GameEngine.apply(flagged_state, Flag(1, 1))
+    next_state = GameEngine.apply(flagged_state, Flag(1, 1))
+
+    # THEN (1,1) is hidden again and the state equals the all-hidden initial
+    assert next_state.visibility_at(1, 1) == "hidden"
+    assert next_state == initial
+
+
+def test_game_be_003_1_s3_given_revealed_or_finished_when_flag_then_noop_oob_raises():
+    # GIVEN the 2x2 board (mine at (0,0)) in a playing, a won and a lost state
+    board, hints = _flag_board_2x2()
+    playing = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+    won = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("revealed", "revealed")),
+        status="won",
+    )
+    lost = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN / THEN a flag on a revealed cell or a finished game changes nothing
+    assert GameEngine.apply(playing, Flag(0, 1)) == playing
+    assert GameEngine.apply(won, Flag(0, 0)) == won
+    assert GameEngine.apply(lost, Flag(1, 1)) == lost
+
+    # AND an out-of-bounds flag raises the domain error
+    with pytest.raises(CellOutOfBoundsError):
+        GameEngine.apply(playing, Flag(2, 0))
+
+
+def test_game_be_003_1_s4_given_all_mines_flagged_when_checked_then_still_playing():
+    # GIVEN the all-hidden 3x3 state with mines at (0,0) and (2,2)
+    state = _flag_state_3x3()
+
+    # WHEN both mines are flagged
+    next_state = GameEngine.apply(GameEngine.apply(state, Flag(0, 0)), Flag(2, 2))
+
+    # THEN both are flagged and the game is not won (F6: only reveals win)
+    assert next_state.visibility_at(0, 0) == "flagged"
+    assert next_state.visibility_at(2, 2) == "flagged"
+    assert next_state.status == "playing"
+
+
+def test_game_story_003_s1_given_hidden_mine_when_flag_twice_then_toggles_back():
+    # GIVEN the all-hidden 2x2 state with the mine at (0,0), status playing
+    board, hints = _flag_board_2x2()
+    state = GameState.initial(board=board, hints=hints)
+
+    # WHEN the mine cell is flagged, then flagged again
+    flagged = GameEngine.apply(state, Flag(0, 0))
+    unflagged = GameEngine.apply(flagged, Flag(0, 0))
+
+    # THEN the first flag marks only (0,0) and does not win
+    assert flagged.visibility_at(0, 0) == "flagged"
+    assert flagged.visibility_at(0, 1) == "hidden"
+    assert flagged.visibility_at(1, 0) == "hidden"
+    assert flagged.visibility_at(1, 1) == "hidden"
+    assert flagged.status == "playing"
+
+    # AND the second flag returns to the original state
+    assert unflagged == state
+
+    # AND the input state is unchanged
+    assert state.visibility_at(0, 0) == "hidden"
+
+
+def test_game_story_003_s2_given_revealed_or_lost_when_flag_then_unchanged():
+    # GIVEN a playing state with (0,1) revealed and a lost state of the same board
+    board, hints = _flag_board_2x2()
+    state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("hidden", "revealed"), ("hidden", "hidden")),
+        status="playing",
+    )
+    lost_state = GameState(
+        board=board,
+        hints=hints,
+        visibility=(("revealed", "hidden"), ("hidden", "hidden")),
+        status="lost",
+    )
+
+    # WHEN a flag targets the revealed cell, and a flag is applied after the loss
+    after_revealed = GameEngine.apply(state, Flag(0, 1))
+    after_lost = GameEngine.apply(lost_state, Flag(1, 1))
+
+    # THEN both calls return their input unchanged
+    assert after_revealed == state
+    assert after_revealed.visibility_at(0, 1) == "revealed"
+    assert after_lost == lost_state
+    assert after_lost.visibility_at(1, 1) == "hidden"
+    assert after_lost.status == "lost"
+
+
+def test_game_infra_003_1_s1_given_image_when_flag_logic_imported_then_stdlib_only():
+    # GIVEN minesweeper/game/engine.py handles Flag actions
+    engine_path = (
+        Path(__file__).resolve().parents[2] / "minesweeper" / "game" / "engine.py"
+    )
+    assert engine_path.is_file()
+
+    # WHEN its imports are inspected
+    tree = ast.parse(engine_path.read_text())
+    roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            roots.add(node.module.split(".")[0])
+
+    # THEN it imports only the standard library and the minesweeper package
+    import sys
+
+    assert all(r == "minesweeper" or r in sys.stdlib_module_names for r in roots)
+
+    # AND the flag transition works inside the image
+    board, hints = _flag_board_2x2()
+    state = GameState.initial(board=board, hints=hints)
+    assert GameEngine.apply(state, Flag(1, 1)).visibility_at(1, 1) == "flagged"
