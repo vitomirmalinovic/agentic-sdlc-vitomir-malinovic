@@ -13,7 +13,8 @@ from minesweeper.cli.renderer import Renderer
 from minesweeper.cli.setup import new_game
 
 
-def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
+    """Return the CLI parser: four integer options with default game config."""
     parser = argparse.ArgumentParser(
         prog="minesweeper",
         description="Start a Minesweeper game and print the initial board.",
@@ -22,7 +23,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--cols", type=int, default=9, help="board columns")
     parser.add_argument("--mines", type=int, default=10, help="mine count")
     parser.add_argument("--seed", type=int, default=42, help="board seed")
-    return parser.parse_args(argv)
+    return parser
+
+
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    return build_parser().parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
