@@ -67,3 +67,24 @@ def test_score_be_002_1_s3_given_non_dict_json_when_load_then_empty_dict_and_war
     # Clean up: remove the file so the board-infra no-scores-artifact guard
     # (test_board_infra_002_3_s2) does not find it after the subprocess run.
     path.unlink(missing_ok=True)
+
+
+def test_score_be_002_1_s4_given_valid_json_dict_when_load_then_returns_data(
+    tmp_path, caplog
+):
+    # GIVEN a temporary file at path containing a valid JSON dict
+    path = tmp_path / "scores.json"
+    path.write_bytes(b'{"beginner": 42.5}')
+
+    # WHEN ScoreAdapter.load is called
+    with caplog.at_level(logging.WARNING, logger="minesweeper"):
+        result = ScoreAdapter.load(path)
+
+    # THEN the return value equals {"beginner": 42.5}, no exception raised,
+    # and no log message is emitted
+    assert result == {"beginner": 42.5}
+    assert caplog.records == []
+
+    # Clean up: remove the file so the board-infra no-scores-artifact guard
+    # (test_board_infra_002_3_s2) does not find it after the subprocess run.
+    path.unlink(missing_ok=True)
