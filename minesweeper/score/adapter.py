@@ -25,3 +25,13 @@ class ScoreAdapter:
             log.warning("Score file %s does not contain a JSON object; ignoring.", p)
             return {}
         return data
+
+    @staticmethod
+    def save(path, data: dict) -> None:
+        """Write *data* as JSON to *path*, creating parent dirs. Swallows OSError."""
+        p = Path(path)
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except OSError as exc:
+            log.warning("Could not save score file %s: %s", p, exc)

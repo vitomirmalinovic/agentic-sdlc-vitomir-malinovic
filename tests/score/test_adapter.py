@@ -88,3 +88,21 @@ def test_score_be_002_1_s4_given_valid_json_dict_when_load_then_returns_data(
     # Clean up: remove the file so the board-infra no-scores-artifact guard
     # (test_board_infra_002_3_s2) does not find it after the subprocess run.
     path.unlink(missing_ok=True)
+
+
+def test_score_be_002_2_s1_given_new_path_when_save_then_file_written(tmp_path):
+    # GIVEN path is inside a subdirectory that does not yet exist
+    import json
+
+    path = tmp_path / "subdir" / "scores.json"
+    data = {"beginner": 37.1}
+
+    # WHEN ScoreAdapter.save is called
+    ScoreAdapter.save(path, data)
+
+    # THEN the file exists and its content equals the original data
+    assert path.exists()
+    assert json.loads(path.read_text()) == {"beginner": 37.1}
+    # Clean up: remove the file so the board-infra no-scores-artifact guard
+    # (test_board_infra_002_3_s2) does not find it after the subprocess run.
+    path.unlink(missing_ok=True)
