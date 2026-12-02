@@ -1,16 +1,15 @@
-"""Entry point: ``python -m minesweeper`` — start a new game and print it.
+"""Entry point: ``python -m minesweeper`` — run the interactive game loop.
 
 Parses --rows/--cols/--mines/--seed (argparse only, defaults 9x9, 10
-mines, seed 42), builds the initial GameState via cli.setup.new_game,
-and prints the board with Renderer.print_board (CLI-STORY-001).
+mines, seed 42), builds a ``GameSession`` via ``cli.setup.new_game``, and
+hands it to ``GameLoop.run`` over stdin/stdout (CLI-STORY-004).
 """
 
 import argparse
 import sys
 
 from minesweeper.board.errors import InvalidBoardConfig
-from minesweeper.cli.renderer import Renderer
-from minesweeper.cli.setup import new_game
+from minesweeper.cli.loop import GameLoop, GameSession
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,12 +37,11 @@ def main(argv: list[str] | None = None) -> int:
     """
     args = _parse_args(argv)
     try:
-        state = new_game(args.rows, args.cols, args.mines, args.seed)
+        session = GameSession(args.rows, args.cols, args.mines, args.seed)
     except (InvalidBoardConfig, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    Renderer.print_board(state)
-    return 0
+    return GameLoop.run(session, sys.stdin, sys.stdout)
 
 
 if __name__ == "__main__":

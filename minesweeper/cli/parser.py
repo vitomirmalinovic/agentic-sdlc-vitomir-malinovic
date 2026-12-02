@@ -7,7 +7,7 @@ and two non-negative integers.  Every malformed line is returned as a
 
 from minesweeper.game.engine import Flag, Reveal
 
-__all__ = ["CommandParseError", "CommandParser"]
+__all__ = ["CommandParseError", "CommandParser", "Quit", "Restart"]
 
 _VERBS: dict[str, type[Reveal] | type[Flag]] = {
     "reveal": Reveal,
@@ -15,6 +15,32 @@ _VERBS: dict[str, type[Reveal] | type[Flag]] = {
     "flag": Flag,
     "f": Flag,
 }
+
+
+class Restart:
+    """Control command: rebuild the board with the same configuration."""
+
+    def __repr__(self) -> str:
+        return "Restart()"
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Restart)
+
+    def __hash__(self) -> int:
+        return hash("Restart")
+
+
+class Quit:
+    """Control command: stop the interactive loop."""
+
+    def __repr__(self) -> str:
+        return "Quit()"
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Quit)
+
+    def __hash__(self) -> int:
+        return hash("Quit")
 
 
 class CommandParseError:
@@ -39,8 +65,8 @@ class CommandParser:
     """Parses one command line into a Reveal, a Flag, or a CommandParseError."""
 
     @staticmethod
-    def parse(line: str) -> Reveal | Flag | CommandParseError:
-        """Translate *line* into an Action value or a CommandParseError.
+    def parse(line: str) -> Reveal | Flag | Restart | Quit | CommandParseError:
+        """Translate *line* into an Action, a control value, or an error.
 
         The parser knows nothing about boards, bounds, or game state —
         bounds checking is the domain's job (§8.3, defense in depth).
@@ -51,6 +77,12 @@ class CommandParser:
             return CommandParseError("empty command")
 
         verb = tokens[0].lower()
+
+        if verb == "restart":
+            return Restart()
+        if verb == "quit":
+            return Quit()
+
         action_cls = _VERBS.get(verb)
 
         if action_cls is None:

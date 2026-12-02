@@ -1,0 +1,19 @@
+# Playable runtime image for Minesweeper (Python 3.12, standard library only).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+# Runtime code only: no tests, no test tooling, no third-party packages (T2/T3).
+COPY minesweeper/ minesweeper/
+
+# Run as a non-root user.
+RUN useradd --create-home player
+USER player
+
+# Default command: start the interactive game loop. ENTRYPOINT (not CMD) so
+# that extra `docker run` arguments are appended to `python -m minesweeper`.
+ENTRYPOINT ["python", "-m", "minesweeper"]

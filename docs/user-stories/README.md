@@ -13,9 +13,9 @@ Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and P
 
 ## Pareto progress
 
-CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 5/10 approved · 1 drafted · Overall: 8/13 approved · 8/13 implemented
+CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 6/10 approved · 1 drafted · Overall: 9/13 approved · 9/13 implemented
 
-> CORE generation is complete. GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005, CLI-STORY-003 and CLI-STORY-002 are implemented. CLI-STORY-001 (new-game setup) is drafted, awaiting approval; after approval it is the next story to implement.
+> CORE generation is complete. BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-004, GAME-STORY-005, CLI-STORY-002, CLI-STORY-003 and CLI-STORY-001 are implemented. CLI-STORY-004 (interactive loop, restart, quit) is drafted, awaiting approval; after approval it is the next story to implement.
 
 ## Prioritized story list
 
@@ -24,8 +24,8 @@ CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 5/10 ap
 | 1 | BOARD-STORY-001 | Generate a deterministic board from an injected seed | BOARD | 11 | CORE | ✅ implemented |
 | 2 | BOARD-STORY-002 | Compute the hint field with 8-neighbour counts | BOARD | 11 | CORE | ✅ implemented |
 | 3 | GAME-STORY-001 | Reveal a safe cell to show its hint | GAME | 11 | CORE | ✅ implemented |
-| 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | 🟡 drafted |
-| 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | ⬜ not started |
+| 4 | CLI-STORY-001 | Start a new game with chosen size, mines, and seed | CLI | 11 | SUPPORTING | ✅ implemented |
+| 5 | CLI-STORY-004 | Run the interactive game loop with restart and quit | CLI | 11 | SUPPORTING | 🟡 drafted |
 | 6 | GAME-STORY-002 | Flood-fill cascade when revealing a zero | GAME | 10 | SUPPORTING | ✅ implemented |
 | 7 | GAME-STORY-004 | Detect win when all safe cells are revealed | GAME | 9 | SUPPORTING | ✅ implemented |
 | 8 | GAME-STORY-005 | Detect loss when a mine is revealed | GAME | 9 | SUPPORTING | ✅ implemented |
@@ -35,7 +35,7 @@ CORE: 3/3 approved (100% — complete) · 3/3 implemented · SUPPORTING: 5/10 ap
 | 12 | SCORE-STORY-002 | Degrade gracefully on a missing or malformed score file | SCORE | 6 | SUPPORTING | ⬜ not started |
 | 13 | SCORE-STORY-001 | Persist best clear times per difficulty to local JSON | SCORE | 5 | SUPPORTING | ⬜ not started |
 
-Status: ⬜ not started · 🟡 drafted · ✅ approved · ✅ implemented (story approved and code merged)
+Status: ⬜ not started · 🟡 drafted · ✅ approved (bundle accepted) · ✅ implemented (approved and code merged)
 
 Generation order: BOARD-001 → BOARD-002 → GAME-001 → GAME-002 → GAME-004 → GAME-005 → CLI-003 → CLI-002 → CLI-001 → CLI-004 → GAME-003 → SCORE-002 → SCORE-001
 
@@ -53,7 +53,7 @@ Generation order: BOARD-001 → BOARD-002 → GAME-001 → GAME-002 → GAME-004
 | CLI-STORY-001 | F2 | GameLoop, CommandParser, BoardGenerator, HintComputer, GameState | 01, 05, 06, 07 |
 | CLI-STORY-002 | F1–F7 | Renderer, GameState | 05, 06, 07, 09 |
 | CLI-STORY-003 | F3, F5 | CommandParser | 05, 06, 08 |
-| CLI-STORY-004 | F1–F7 | GameLoop, GameEngine, Renderer, CommandParser | 05, 06, 07, 08 |
+| CLI-STORY-004 | F1–F7 | GameLoop, GameEngine, Renderer, CommandParser | 01, 02, 05, 06, 07, 08, 09, 12 |
 | SCORE-STORY-001 | F8 | ScoreAdapter | 01, 03, 05, 07, 09 |
 | SCORE-STORY-002 | F8 | ScoreAdapter | 03, 05, 07, 08, 09, 10, 11 |
 
