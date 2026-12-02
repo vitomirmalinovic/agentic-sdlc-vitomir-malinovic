@@ -1,5 +1,7 @@
 """Tests for SCORE-BE-002.1: ScoreAdapter — load with graceful degradation."""
 
+import logging
+
 from minesweeper.score.adapter import ScoreAdapter
 
 
@@ -19,3 +21,26 @@ def test_score_be_002_1_s1_given_missing_file_when_load_then_empty_dict(
 
     # THEN the return value is {} and no exception is raised
     assert result == {}
+
+
+def test_score_be_002_1_s2_given_invalid_json_when_load_then_empty_dict_and_warns(
+    tmp_path, caplog
+):
+    # GIVEN a temporary file at path containing invalid JSON bytes
+    path = tmp_path / "scores.json"
+    path.write_bytes(b"not valid JSON {{{")
+
+    # WHEN ScoreAdapter.load is called
+    with caplog.at_level(logging.WARNING, logger="minesweeper"):
+        result = ScoreAdapter.load(path)
+
+    # THEN the return value is {}, no exception raised, exactly one WARNING
+    # mentioning the file path
+    assert result == {}
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert str(path) in warnings[0].message
+
+    # Clean up: remove the file so the board-infra no-scores-artifact guard
+    # (test_board_infra_002_3_s2) does not find it after the subprocess run.
+    path.unlink(missing_ok=True)

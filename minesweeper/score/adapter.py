@@ -1,5 +1,6 @@
 """ScoreAdapter: reads and writes the local JSON best-time file."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -15,4 +16,12 @@ class ScoreAdapter:
         p = Path(path)
         if not p.exists():
             return {}
-        return {}
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            log.warning("Score file %s contains invalid JSON; ignoring.", p)
+            return {}
+        if not isinstance(data, dict):
+            log.warning("Score file %s does not contain a JSON object; ignoring.", p)
+            return {}
+        return data
