@@ -5,6 +5,9 @@ import re
 import sys
 from pathlib import Path
 
+from minesweeper.cli.loop import GameSession
+from minesweeper.cli.parser import CommandParseError, CommandParser, Quit, Restart
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLAY_DOCKERFILE = REPO_ROOT / "Dockerfile.play"
 
@@ -100,3 +103,51 @@ def test_cli_infra_004_1_s1c_given_play_dockerfile_when_run_then_cmd_no_pytest()
     assert "pytest" not in lowered
     assert "pip install" not in lowered
     assert "requirements.txt" not in lowered
+
+
+def test_cli_be_004_1_s1a_given_control_verbs_when_parsed_then_control_values():
+    # GIVEN CommandParser.parse recognises restart/quit case-insensitively
+    # and Restart/Quit are control value objects
+
+    # WHEN parsing restart, RESTART, and quit
+    restart_lower = CommandParser.parse("restart")
+    restart_upper = CommandParser.parse("RESTART")
+    quit_verb = CommandParser.parse("quit")
+
+    # THEN they are exactly Restart(), Restart(), Quit() — never a parse error
+    assert restart_lower == Restart()
+    assert restart_upper == Restart()
+    assert quit_verb == Quit()
+    assert not isinstance(restart_lower, CommandParseError)
+    assert not isinstance(restart_upper, CommandParseError)
+    assert not isinstance(quit_verb, CommandParseError)
+
+
+def test_cli_be_004_1_s1b_given_quit_when_handled_then_exit_signal_state_unchanged():
+    # GIVEN a GameSession(3, 3, 1, 42) with its opening GameState
+    session = GameSession(3, 3, 1, 42)
+    opening = session.state
+
+    # WHEN the pure controller handles Quit()
+    state, message, should_exit = session.handle(Quit())
+
+    # THEN it signals exit with no message and the state stays unchanged
+    assert should_exit is True
+    assert message is None
+    assert state == session.state == opening
+
+
+def test_cli_be_004_1_s1c_given_loop_module_when_inspected_then_no_stream_or_file():
+    # GIVEN the loop module source and a fresh session
+    source = (REPO_ROOT / "minesweeper" / "cli" / "loop.py").read_text()
+    session = GameSession(3, 3, 1, 42)
+
+    # THEN the module touches no file and no terminal globals at import time
+    assert "open(" not in source
+    assert "sys.stdin" not in source
+    assert "sys.stdout" not in source
+
+    # and the session exposes no stream attribute
+    assert not hasattr(session, "stream")
+    assert not hasattr(session, "stream_in")
+    assert not hasattr(session, "stream_out")
