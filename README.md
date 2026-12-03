@@ -90,3 +90,10 @@ a usage guide and the API reference generated from the docstrings (Sphinx + MyST
 ```bash
 ./scripts/run.sh docs
 ```
+
+The [Docs workflow](.github/workflows/docs.yml) builds the site on every PR and deploys it to
+GitHub Pages on every push to `main`: https://vitomirmalinovic.github.io/agentic-sdlc-vitomir-malinovic/
+
+## License
+
+[MIT](LICENSE)
