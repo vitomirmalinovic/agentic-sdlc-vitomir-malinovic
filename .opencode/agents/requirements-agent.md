@@ -28,7 +28,7 @@ The system is a Minesweeper game: a local, single-user Python 3.12 CLI (`python 
 
 ## Workflow
 
-1. Read ALL architecture documents in `architecture/` (01 to 12) before writing anything.
+1. Read ALL architecture documents in `docs/architecture/` (01 to 12) before writing anything.
 2. Extract domains (bounded contexts) and components. Expected domains: `BOARD`, `GAME`, `CLI`, `SCORE` (confirm against chapter 05 and 08.7).
 3. Generate a prioritized story list with Pareto analysis (20% core = 80% value). Show it and WAIT for approval.
 4. For each story, generate a complete bundle: Original + FE + BE + INFRA.

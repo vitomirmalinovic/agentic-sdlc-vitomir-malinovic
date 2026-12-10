@@ -1,24 +1,12 @@
 name: CI
 
+# Runs on every push to any branch and on every PR to main, so each GREEN
+# commit of the TDD cycle gets its own pipeline run.
 on:
   push:
-    branches: [main, 'feature/**', 'fix/**']
-    paths:
-      - 'minesweeper/**'
-      - 'tests/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'requirements.txt'
-      - '.github/workflows/ci.yml'
+    branches: ['**']
   pull_request:
     branches: [main]
-    paths:
-      - 'minesweeper/**'
-      - 'tests/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'requirements.txt'
-      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:
@@ -40,3 +28,8 @@ jobs:
 
       - name: Run tests inside container
         run: docker run --rm kata-tests
+
+      - name: Build and smoke-run the game image
+        run: |
+          docker build -f Dockerfile.play -t minesweeper-play .
+          printf 'quit\n' | docker run --rm -i minesweeper-play

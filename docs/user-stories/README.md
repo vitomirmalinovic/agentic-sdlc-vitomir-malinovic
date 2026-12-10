@@ -1,6 +1,6 @@
 # User Stories — Minesweeper
 
-Derived from `architecture/` (chapters 01–12) using Domain-Driven Design and Pareto prioritization. Stories are generated one at a time; this file is updated as each bundle is written and approved.
+Derived from `docs/architecture/` (chapters 01–12) using Domain-Driven Design and Pareto prioritization. Stories are generated one at a time; this file is updated as each bundle is written and approved.
 
 ## Domains
 
@@ -59,7 +59,7 @@ Generation order: BOARD-001 → BOARD-002 → GAME-001 → GAME-002 → GAME-004
 
 ## DDD Analysis
 
-The system is partitioned into the three bounded contexts from [§5.3–§5.4](../../architecture/05-building-block-view.md) and [§4.3](../../architecture/04-solution-strategy.md#43-bounded-contexts): **Board**, **Game**, and **Presentation** ([ADR-003](../../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)). Score storage is a storage *adapter*, not a bounded context ([ADR-006](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation); [§12.3](../../architecture/12-glossary.md#123-architecture-terms)).
+The system is partitioned into the three bounded contexts from [§5.3–§5.4](../architecture/05-building-block-view.md) and [§4.3](../architecture/04-solution-strategy.md#43-bounded-contexts): **Board**, **Game**, and **Presentation** ([ADR-003](../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)). Score storage is a storage *adapter*, not a bounded context ([ADR-006](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation); [§12.3](../architecture/12-glossary.md#123-architecture-terms)).
 
 Subdomain classification (Domain-Driven Design):
 
@@ -70,13 +70,13 @@ Subdomain classification (Domain-Driven Design):
 | CLI | Supporting | Presentation | CommandParser, Renderer, GameLoop | Delivers the core to the player; holds no game logic of its own; a substitutable I/O adapter. |
 | SCORE | Generic | — (storage adapter) | ScoreAdapter | Optional persistence (F8); a plain local JSON store that is removable, replaceable, and not differentiating. |
 
-**Core domain (named):** the **Domain Core** — the Board and Game bounded contexts together ([§12.3](../../architecture/12-glossary.md#123-architecture-terms)), the pure logic with no I/O and no hidden randomness. This is where the top-priority quality goals — Testability/Determinism and Correctness ([§1.3](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)) — live, and where the three CORE Pareto stories (BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001) sit.
+**Core domain (named):** the **Domain Core** — the Board and Game bounded contexts together ([§12.3](../architecture/12-glossary.md#123-architecture-terms)), the pure logic with no I/O and no hidden randomness. This is where the top-priority quality goals — Testability/Determinism and Correctness ([§1.3](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)) — live, and where the three CORE Pareto stories (BOARD-STORY-001, BOARD-STORY-002, GAME-STORY-001) sit.
 
-**Dependency direction** ([§8.1](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling), constraint C7): the adapters (CLI, SCORE) depend on the core; the core depends on nothing outward. This one-way rule is what keeps the core unit-testable in isolation and is the single organizing principle of the codebase.
+**Dependency direction** ([§8.1](../architecture/08-cross-cutting-concepts.md#81-domain-modeling), constraint C7): the adapters (CLI, SCORE) depend on the core; the core depends on nothing outward. This one-way rule is what keeps the core unit-testable in isolation and is the single organizing principle of the codebase.
 
 ## Ubiquitous Language
 
-Per [§8.7](../../architecture/08-cross-cutting-concepts.md#87-ubiquitous-language), identifiers, docstrings, messages, and these stories share one vocabulary; the authoritative definitions live in [Chapter 12 — Glossary](../../architecture/12-glossary.md). When a term is ambiguous, the glossary wins.
+Per [§8.7](../architecture/08-cross-cutting-concepts.md#87-ubiquitous-language), identifiers, docstrings, messages, and these stories share one vocabulary; the authoritative definitions live in [Chapter 12 — Glossary](../architecture/12-glossary.md). When a term is ambiguous, the glossary wins.
 
 | Term | Meaning | Used in stories |
 |---|---|---|

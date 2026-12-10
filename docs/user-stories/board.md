@@ -2,12 +2,12 @@
 
 **Priority**: CORE (Pareto 20%)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Testability/Determinism](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Board context](../../architecture/05-building-block-view.md#board-context)
-- [06 §6.2 Scenario 1 — Start a New Game](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [09 ADR-004 Deterministic Domain via Injected Seed](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Testability/Determinism (Q1.2 reproducible board)](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [01 §1.2 Requirements Overview — F2](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Testability/Determinism](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Board context](../architecture/05-building-block-view.md#board-context)
+- [06 §6.2 Scenario 1 — Start a New Game](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [09 ADR-004 Deterministic Domain via Injected Seed](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism (Q1.2 reproducible board)](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
 
 ## Original Story
 
@@ -91,9 +91,9 @@ The mine-layout `Grid` is an internal domain value object; the Presentation laye
 **Parent**: BOARD-STORY-001
 **Component**: Grid (`board/grid.py`)
 **Architecture References**:
-- [05 §5.3 Board context — Grid](../../architecture/05-building-block-view.md#board-context)
-- [08 §8.1 Domain Modeling — Immutability, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [12 §12.2 Code/Model Terms — Grid](../../architecture/12-glossary.md#122-codemodel-terms)
+- [05 §5.3 Board context — Grid](../architecture/05-building-block-view.md#board-context)
+- [08 §8.1 Domain Modeling — Immutability, value objects at seams](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [12 §12.2 Code/Model Terms — Grid](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT an immutable `Grid` value object that holds dimensions and per-cell values
@@ -164,14 +164,14 @@ SO THAT the mine layout and the later hint field can be passed between contexts 
 **Parent**: BOARD-STORY-001
 **Component**: BoardGenerator (`board/generator.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [02 §2.1 Technical Constraints — T6 injected random.Random, no module-level random.*](../../architecture/02-constraints.md#21-technical-constraints)
-- [05 §5.3 Board context — BoardGenerator](../../architecture/05-building-block-view.md#board-context)
-- [06 §6.2 Scenario 1 — Start a New Game](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [08 §8.1 Domain Modeling — Injected randomness](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Q1.2 reproducible board](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.2 Code/Model Terms — BoardGenerator, Seed](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F2](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [02 §2.1 Technical Constraints — T6 injected random.Random, no module-level random.*](../architecture/02-constraints.md#21-technical-constraints)
+- [05 §5.3 Board context — BoardGenerator](../architecture/05-building-block-view.md#board-context)
+- [06 §6.2 Scenario 1 — Start a New Game](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [08 §8.1 Domain Modeling — Injected randomness](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Q1.2 reproducible board](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.2 Code/Model Terms — BoardGenerator, Seed](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `BoardGenerator.generate(rows, cols, mines, rng)` to return a mine-layout `Grid` using only the injected `random.Random`
@@ -249,12 +249,12 @@ SO THAT the board is reproducible for a given seed and the domain stays free of 
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed from the repo root with the board modules present in the image
@@ -298,12 +298,12 @@ SO THAT the Docker image is a reproducible, self-contained test environment with
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T1, T2, T3](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT `docker run --rm kata-tests` to run all board tests inside the container and exit with code `0`
@@ -358,10 +358,10 @@ SO THAT the same image verifies the board implementation in the pre-commit hook 
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T4 no database, all persistence local file I/O (scores only)](../../architecture/02-constraints.md#21-technical-constraints)
-- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T4 no database, all persistence local file I/O (scores only)](../architecture/02-constraints.md#21-technical-constraints)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT a pytest test (running inside the Docker container) to prove that board generation writes nothing to disk
@@ -405,10 +405,10 @@ SO THAT the Board context's in-memory-only guarantee is enforced automatically o
 
 **Parent**: BOARD-STORY-001
 **Architecture References**:
-- [02 §2.4 Operating Environment — E6 exit codes](../../architecture/02-constraints.md#24-operating-environment)
-- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.4 Logging and Diagnostics — stderr logging, DEBUG seed/dimensions](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
+- [02 §2.4 Operating Environment — E6 exit codes](../architecture/02-constraints.md#24-operating-environment)
+- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.4 Logging and Diagnostics — stderr logging, DEBUG seed/dimensions](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
 I WANT board generation to stay completely silent — no log records at any level and nothing on stdout (the seed/dimensions DEBUG record is emitted by the CLI adapter, covered in CLI-STORY-001 / CLI-STORY-004) — and invalid configurations to surface cleanly
@@ -459,16 +459,16 @@ SO THAT a containerised run is reproducible from the CLI adapter's logs (CLI-STO
 
 **Priority**: CORE (Pareto 20%)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F1](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Board context](../../architecture/05-building-block-view.md#board-context)
-- [06 §6.2 Scenario 1 — Start a New Game](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [08 §8.1 Domain Modeling — Pure core, stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-003 Bounded Contexts](../../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)
-- [09 ADR-004 Deterministic Domain via Injected Seed](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Correctness (Q2.1 exact hint field)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [12 §12.1 Domain Terms — Hint, Hint field](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — HintComputer](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F1](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Board context](../architecture/05-building-block-view.md#board-context)
+- [06 §6.2 Scenario 1 — Start a New Game](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [08 §8.1 Domain Modeling — Pure core, stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-003 Bounded Contexts](../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)
+- [09 ADR-004 Deterministic Domain via Injected Seed](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (Q2.1 exact hint field)](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Hint, Hint field](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — HintComputer](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -556,12 +556,12 @@ The hint `Grid` is consumed by `GameEngine` (GAME-STORY-001 / GAME-STORY-002) an
 **Parent**: BOARD-STORY-002
 **Component**: HintComputer (`board/hints.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F1](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Board context — HintComputer](../../architecture/05-building-block-view.md#board-context)
-- [08 §8.1 Domain Modeling — Pure core, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-003 Bounded Contexts](../../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)
-- [10 §10.2 Q2 — Q2.1 exact hint field](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [12 §12.2 Code/Model Terms — HintComputer, Grid](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F1](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Board context — HintComputer](../architecture/05-building-block-view.md#board-context)
+- [08 §8.1 Domain Modeling — Pure core, value objects at seams](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-003 Bounded Contexts](../architecture/09-architecture-decisions.md#adr-003-bounded-contexts-board-game-presentation)
+- [10 §10.2 Q2 — Q2.1 exact hint field](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.2 Code/Model Terms — HintComputer, Grid](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `HintComputer.compute(mine_layout)` to return the hint `Grid` as a pure function
@@ -624,12 +624,12 @@ SO THAT hint counts are exact, deterministic, and unit-testable without any I/O
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with `board/hints.py` present in the image and only pytest as a dependency
@@ -673,12 +673,12 @@ SO THAT the Docker image is a reproducible, self-contained test environment with
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T1, T2, T3](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT `docker run --rm kata-tests` to run all hints tests inside the container and exit with code `0`
@@ -732,9 +732,9 @@ SO THAT the same image verifies `HintComputer` in the pre-commit hook and in Git
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../architecture/02-constraints.md#21-technical-constraints)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT a pytest test (running inside the Docker container) to prove that hint computation writes nothing to disk
@@ -778,10 +778,10 @@ SO THAT the Board context's in-memory-only guarantee is enforced automatically o
 
 **Parent**: BOARD-STORY-002
 **Architecture References**:
-- [02 §2.4 Operating Environment — E6 exit codes](../../architecture/02-constraints.md#24-operating-environment)
-- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.4 Logging and Diagnostics — domain does not log](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [10 §10.2 Q5 — Robustness](../../architecture/10-quality-requirements.md#q5--robustness)
+- [02 §2.4 Operating Environment — E6 exit codes](../architecture/02-constraints.md#24-operating-environment)
+- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.4 Logging and Diagnostics — domain does not log](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [10 §10.2 Q5 — Robustness](../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
 I WANT `HintComputer` to emit no log records during normal operation and to surface invariant violations as caught exceptions logged to stderr (visible in `docker run` output)

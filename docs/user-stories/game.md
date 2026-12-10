@@ -2,18 +2,18 @@
 
 **Priority**: CORE (Pareto 20%)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F3](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Testability/Determinism, Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Game context](../../architecture/05-building-block-view.md#game-context)
-- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.1 Domain Modeling — Stateless transitions, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.2 Error Handling — idempotent action, domain invariant raises](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — defense in depth (bounds)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Testability/Determinism (Q1.3 BDD-ready transition)](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.1 Domain Terms — Reveal, Safe cell, Cell, Visibility](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F3](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Testability/Determinism, Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Game context](../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions, value objects at seams](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action, domain invariant raises](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — defense in depth (bounds)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism (Q1.3 BDD-ready transition)](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Reveal, Safe cell, Cell, Visibility](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -85,10 +85,10 @@ The reveal transition `(state, Reveal(r,c)) → state` is pure domain logic in `
 **Parent**: GAME-STORY-001
 **Component**: GameState (`game/state.py`)
 **Architecture References**:
-- [05 §5.3 Game context — GameState](../../architecture/05-building-block-view.md#game-context)
-- [08 §8.1 Domain Modeling — Immutability, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [12 §12.2 Code/Model Terms — GameState, Visibility, Status](../../architecture/12-glossary.md#122-codemodel-terms)
+- [05 §5.3 Game context — GameState](../architecture/05-building-block-view.md#game-context)
+- [08 §8.1 Domain Modeling — Immutability, value objects at seams](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.2 Code/Model Terms — GameState, Visibility, Status](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT an immutable `GameState` holding the board, the hints, per-cell visibility, and the status
@@ -152,15 +152,15 @@ SO THAT game transitions are pure, deterministic, and unit-testable without I/O
 **Parent**: GAME-STORY-001
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F3](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Game context — GameEngine](../../architecture/05-building-block-view.md#game-context)
-- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.2 Error Handling — idempotent action](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — defense in depth (bounds)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.2 Code/Model Terms — GameEngine, Action, Reveal](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F3](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Game context — GameEngine](../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — defense in depth (bounds)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.2 Code/Model Terms — GameEngine, Action, Reveal](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameEngine.apply(state, Reveal(r, c))` to return the next `GameState` with that safe cell revealed
@@ -219,12 +219,12 @@ SO THAT reveal is a pure, deterministic, BDD-ready `(state, action) → state` t
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C2 type hints, C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with `game/state.py` and `game/engine.py` present in the image and only pytest as a dependency
@@ -268,12 +268,12 @@ SO THAT the Docker image is a reproducible, self-contained test environment with
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1, T2, T3](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T1, T2, T3](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT `docker run --rm kata-tests` to run all game tests inside the container and exit with code `0`
@@ -328,10 +328,10 @@ SO THAT the same image verifies `GameState` and `GameEngine` in the pre-commit h
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../../architecture/04-solution-strategy.md#44-key-strategic-choices)
-- [08 §8.1 Domain Modeling — Pure core, dependency direction](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-002 Hexagonal Architecture](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [02 §2.1 Technical Constraints — T4 no database, persistence is scores-only](../architecture/02-constraints.md#21-technical-constraints)
+- [04 §4.4 Key Strategic Choices — value objects, optional removable storage](../architecture/04-solution-strategy.md#44-key-strategic-choices)
+- [08 §8.1 Domain Modeling — Pure core, dependency direction](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-002 Hexagonal Architecture](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
 
 AS A Developer
 I WANT a pytest test (running inside the Docker container) to prove that applying a reveal action writes nothing to disk
@@ -375,10 +375,10 @@ SO THAT the Game context's in-memory-only guarantee is enforced automatically on
 
 **Parent**: GAME-STORY-001
 **Architecture References**:
-- [02 §2.4 Operating Environment — E6 exit codes](../../architecture/02-constraints.md#24-operating-environment)
-- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.4 Logging and Diagnostics — domain does not log](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
+- [02 §2.4 Operating Environment — E6 exit codes](../architecture/02-constraints.md#24-operating-environment)
+- [08 §8.2 Error Handling — domain invariant raises, CLI translates](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.4 Logging and Diagnostics — domain does not log](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Developer
 I WANT `GameEngine` to emit no log records during normal operation and to surface invariant violations as caught exceptions logged to stderr (visible in `docker run` output)
@@ -426,17 +426,17 @@ SO THAT the `docker run` log stays noise-free and a bad action never crashes the
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Testability/Determinism, Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Game context](../../architecture/05-building-block-view.md#game-context)
-- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.1 Domain Modeling — Stateless transitions, value objects at seams](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.2 Error Handling — idempotent action, domain invariant raises](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — defense in depth (bounds)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Testability/Determinism (Q1.3 BDD-ready transition)](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.1 Domain Terms — Flood-fill, Frontier, Hint, Reveal, Neighbour](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action, Reveal](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F4](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Testability/Determinism, Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Game context](../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions, value objects at seams](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action, domain invariant raises](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — defense in depth (bounds)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism (Q1.3 BDD-ready transition)](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Flood-fill, Frontier, Hint, Reveal, Neighbour](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action, Reveal](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -518,16 +518,16 @@ The flood-fill transition `(state, Reveal(r,c)) → state` is pure domain logic 
 **Parent**: GAME-STORY-002
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Game context — GameEngine](../../architecture/05-building-block-view.md#game-context)
-- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.2 Error Handling — idempotent action](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.1 Domain Terms — Flood-fill, Frontier](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameEngine, Action, Reveal](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F4](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Game context — GameEngine](../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — Reveal a Safe Cell with Flood-Fill](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — Stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — idempotent action](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — bounds](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Flood-fill, Frontier](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, Action, Reveal](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameEngine.apply(state, Reveal(r, c))` to run a flood-fill when the revealed safe cell has hint `0`, cascading through the connected zero region
@@ -594,14 +594,14 @@ SO THAT the cascade is a pure, deterministic, BDD-ready part of the `(state, act
 **Parent**: GAME-STORY-002
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F4](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Game context — GameEngine](../../architecture/05-building-block-view.md#game-context)
-- [06 §6.3 Scenario 2 — flood-fill stops at non-zero counts](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.1 Domain Modeling — domain invariants inside the core](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.3 Input Validation — bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-004 Deterministic Domain](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Correctness (cascade boundary)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [12 §12.1 Domain Terms — Frontier, Mine, Neighbour](../../architecture/12-glossary.md#121-domain-terms-the-game)
+- [01 §1.2 Requirements Overview — F4](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Game context — GameEngine](../architecture/05-building-block-view.md#game-context)
+- [06 §6.3 Scenario 2 — flood-fill stops at non-zero counts](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.1 Domain Modeling — domain invariants inside the core](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.3 Input Validation — bounds](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (cascade boundary)](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Frontier, Mine, Neighbour](../architecture/12-glossary.md#121-domain-terms-the-game)
 
 AS A Developer
 I WANT the cascade to stop at frontier cells (revealed, non-zero hint, no further recursion) and to leave every mine hidden
@@ -659,12 +659,12 @@ SO THAT flood-fill never terminates the game by revealing a mine and the reveale
 
 **Parent**: GAME-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T2 stdlib only, T3 pytest](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [06 §6.3 Scenario 2 — flood-fill unit-testable on the returned state alone](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q1 — Testability/Determinism](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [02 §2.1 Technical Constraints — T2 stdlib only, T3 pytest](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [06 §6.3 Scenario 2 — flood-fill unit-testable on the returned state alone](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q1 — Testability/Determinism](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
 
 AS A Developer
 I WANT a pytest test inside the `kata-tests` container to build a board from a fixed seed, compute its hints, run a flood-fill reveal, and assert the exact revealed set — twice
@@ -716,8 +716,8 @@ SO THAT `docker run --rm kata-tests` proves the whole Board → Game pipeline is
 
 **Parent**: GAME-STORY-002
 **Architecture References**:
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 * **INFRA .2 (test execution in Docker)**: N/A — no new container, command, or test-discovery surface. The flood-fill tests live in the already-mirrored `tests/game/test_engine.py` and run under the existing `docker run --rm kata-tests` command defined by GAME-INFRA-001.2.
 * **INFRA .3 (data store / event handling)**: N/A — flood-fill changes only the in-memory `GameState`; it opens no file and no event channel. The no-disk guarantee of GAME-INFRA-001.3 (S1) already asserts that `GameEngine.apply` writes nothing, and the cascade is part of that same `apply` call. The GameLoop command cycle is CLI-STORY-004.
@@ -729,15 +729,15 @@ SO THAT `docker run --rm kata-tests` proves the whole Board → Game pipeline is
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.5 Scenario 4 — Win and Persist Best Time](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
-- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [12 §12.1 Domain Terms — Win, Safe cell, Reveal, Status, Flag](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F6](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.5 Scenario 4 — Win and Persist Best Time](../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Win, Safe cell, Reveal, Status, Flag](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -828,15 +828,15 @@ adds no win-detection logic of its own. No FE sub-story exists for this story.
 **Parent**: GAME-STORY-004
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.5 Scenario 4 — Win and Persist Best Time](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
-- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Q2.3 exact win/lose](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.1 Domain Terms — Win, Safe cell, Flag](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F6](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.5 Scenario 4 — Win and Persist Best Time](../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [08 §8.1 Domain Modeling — Stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Q2.3 exact win/lose](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Win, Safe cell, Flag](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameEngine.apply` to set `status = "won"` when every non-mine cell has visibility `"revealed"` after a reveal transition
@@ -927,12 +927,12 @@ SO THAT win detection is an atomic, BDD-ready part of the pure `(state, action) 
 
 **Parent**: GAME-STORY-004
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the win-detection logic inside `game/engine.py` present in the image and only pytest as a dependency
@@ -971,15 +971,15 @@ These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scen
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F7](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
-- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F7](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Correctness (Q2.3 exact win/lose)](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -1042,15 +1042,15 @@ loss-detection logic of its own. No FE sub-story exists for this story.
 **Parent**: GAME-STORY-005
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F7](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
-- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q2 — Q2.3 exact win/lose](../../architecture/10-quality-requirements.md#q2--correctness-priority-2)
-- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
-- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F7](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.4 Scenario 3 — Reveal a Mine — Lose](../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [08 §8.1 Domain Modeling — Stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q2 — Q2.3 exact win/lose](../architecture/10-quality-requirements.md#q2--correctness-priority-2)
+- [10 §10.2 Q1 — Q1.3 BDD-ready transition](../architecture/10-quality-requirements.md#q1--testability--determinism-priority-1)
+- [12 §12.1 Domain Terms — Mine, Reveal, Status, Lose](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameEngine.apply` to set `status = "lost"` when a `Reveal` action targets a mine cell, and to treat a lost state as terminal
@@ -1102,12 +1102,12 @@ SO THAT loss detection is an atomic, BDD-ready part of the pure `(state, action)
 
 **Parent**: GAME-STORY-005
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the loss-detection logic inside `game/engine.py` present in the image and only pytest as a dependency
@@ -1146,15 +1146,15 @@ These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scen
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F5, F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Correctness](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [08 §8.2 Error Handling — out-of-bounds is a domain error](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [12 §12.1 Domain Terms — Flag, Status](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F5, F6](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Correctness](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.1 Domain Modeling — Stateless transitions, immutability](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [08 §8.2 Error Handling — out-of-bounds is a domain error](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.1 Domain Terms — Flag, Status](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, GameEngine, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -1164,7 +1164,7 @@ SO THAT I can mark my deductions without revealing anything
 
 A `Flag(row, col)` action is a toggle handled by the same pure `GameEngine.apply`
 `(state, action) → state` transition as `Reveal`
-([§6.6](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)): a `"hidden"` cell
+([§6.6](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)): a `"hidden"` cell
 becomes `"flagged"`, a `"flagged"` cell becomes `"hidden"`, and a `"revealed"` cell is unchanged.
 Flags never reveal and never affect win/lose (F5, F6): flagging every mine does not win, and the
 status is never changed by a `Flag`. A `Flag` on a `won` or `lost` state is an idempotent no-op, and
@@ -1213,12 +1213,12 @@ In the CLI, `flag r c` / `f r c` now toggles the `F` marker that the Renderer al
 **Parent**: GAME-STORY-003
 **Component**: GameEngine (`game/engine.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F5, F6](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.3 Component Level — Domain Core](../../architecture/05-building-block-view.md#53-component-level--domain-core)
-- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.1 Domain Modeling — Stateless transitions](../../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [12 §12.2 Code/Model Terms — GameEngine, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F5, F6](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.3 Component Level — Domain Core](../architecture/05-building-block-view.md#53-component-level--domain-core)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.1 Domain Modeling — Stateless transitions](../architecture/08-cross-cutting-concepts.md#81-domain-modeling)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.2 Code/Model Terms — GameEngine, GameState](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameEngine.apply` to accept a `Flag` action and toggle the target cell between `"hidden"` and `"flagged"`
@@ -1289,9 +1289,9 @@ SO THAT flagging is part of the same pure, BDD-ready `(state, action) → state`
 **Parent**: GAME-STORY-003
 **Component**: GameLoop (`cli/loop.py`), Renderer (`cli/renderer.py`)
 **Architecture References**:
-- [05 §5.4 Presentation context — GameLoop, Renderer](../../architecture/05-building-block-view.md#presentation-context)
-- [06 §6.6 Other Runtime Flows — Flag / unflag](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.4 Logging and Diagnostics — board on stdout](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [05 §5.4 Presentation context — GameLoop, Renderer](../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.6 Other Runtime Flows — Flag / unflag](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.4 Logging and Diagnostics — board on stdout](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
 
 AS A Player
 I WANT `f r c` typed in the game loop to show `F` on that cell and a second `f r c` to remove it
@@ -1320,9 +1320,9 @@ SO THAT I can see my flags on the board and correct them
 
 **Parent**: GAME-STORY-003
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the flag logic inside `game/engine.py`
