@@ -19,7 +19,7 @@ You are a CI/CD pipeline agent for this repository (Minesweeper kata, Python 3.1
 ## Workflow
 
 1. Read the project root (`ls -la`, `.gitignore`, `pyproject.toml`, `requirements.txt`) to understand the layout.
-2. Detect the language and build system: Python package `minesweeper/` at the repo root (run with `python -m minesweeper`), tests in `tests/` (pytest), test-only dependencies in `requirements.txt`. Read `architecture/07-deployment-view.md` and `architecture/02-constraints.md` (T2: stdlib only at runtime, T3: pytest test-only).
+2. Detect the language and build system: Python package `minesweeper/` at the repo root (run with `python -m minesweeper`), tests in `tests/` (pytest), test-only dependencies in `requirements.txt`. Read `docs/architecture/07-deployment-view.md` and `docs/architecture/02-constraints.md` (T2: stdlib only at runtime, T3: pytest test-only).
 3. Generate (or review, if it exists) `Dockerfile`. Show it and WAIT for approval.
 4. Generate (or review, if it exists) `.github/workflows/ci.yml`. Show it and WAIT for approval.
 5. Verify: if `docker` is installed run `docker build -t kata-tests .` and `docker run --rm kata-tests`; if it is not installed, say so and validate the YAML with `.venv/bin/pre-commit run check-yaml --files .github/workflows/ci.yml` and run the tests with `uv run --python 3.12 --with pytest python -m pytest tests/ -v`. CI on GitHub is the authoritative check.
@@ -96,7 +96,7 @@ Trigger the pipeline ONLY when one of these changes (same list for `push` and `p
 - `tests/**` (tests)
 - `Dockerfile`, `.dockerignore`, `requirements.txt` (build environment)
 - `.github/workflows/ci.yml` (the pipeline itself)
-Changes to `README.md`, `docs/**`, `architecture/**` or `.kiro/**` must NOT trigger a build.
+Changes to `README.md`, `docs/**`, `docs/architecture/**` or `.kiro/**` must NOT trigger a build.
 
 ## Docker Build Verification Step
 

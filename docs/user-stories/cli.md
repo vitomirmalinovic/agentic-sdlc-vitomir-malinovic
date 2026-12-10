@@ -2,18 +2,18 @@
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F3, F5](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Q5 Robustness (bad input never crashes)](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.3 Scenario 2 — the player types a reveal command, CommandParser turns the text into Reveal(row, col)](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.6 Other Runtime Flows — flag command → CommandParser → Flag(row, col)](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.2 Error Handling — CLI translates bad input, never crashes](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — defense in depth (parser validates shape, domain validates bounds)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-002 Hexagonal Architecture (CommandParser is the driving adapter's translator)](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
-- [12 §12.1 Domain Terms — Reveal, Flag, Action](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — CommandParser, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F3, F5](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Q5 Robustness (bad input never crashes)](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — the player types a reveal command, CommandParser turns the text into Reveal(row, col)](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.6 Other Runtime Flows — flag command → CommandParser → Flag(row, col)](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.2 Error Handling — CLI translates bad input, never crashes](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — defense in depth (parser validates shape, domain validates bounds)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-002 Hexagonal Architecture (CommandParser is the driving adapter's translator)](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../architecture/10-quality-requirements.md#q5--robustness)
+- [12 §12.1 Domain Terms — Reveal, Flag, Action](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — CommandParser, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -76,14 +76,14 @@ a clear message.
 **Parent**: CLI-STORY-003
 **Component**: CommandParser (`cli/parser.py`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F3, F5](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.3 Scenario 2 — text into Reveal(row, col)](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [08 §8.3 Input Validation — parser validates shape, domain validates bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-002 Hexagonal Architecture (adapters depend on the core, never the reverse)](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
-- [12 §12.2 Code/Model Terms — CommandParser, Action](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F3, F5](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — text into Reveal(row, col)](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [08 §8.3 Input Validation — parser validates shape, domain validates bounds](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-002 Hexagonal Architecture (adapters depend on the core, never the reverse)](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../architecture/10-quality-requirements.md#q5--robustness)
+- [12 §12.2 Code/Model Terms — CommandParser, Action](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `CommandParser.parse(line)` to accept the exact grammar `verb row col` (verb `reveal|r|flag|f`, two integers) tolerantly, and to reject every other shape with a `CommandParseError`
@@ -134,11 +134,11 @@ SO THAT the parser is a pure, deterministic, table-driven function that never ra
 **Parent**: CLI-STORY-003
 **Component**: GameLoop (stdin feed), CommandParser
 **Architecture References**:
-- [05 §5.4 Presentation context — GameLoop, CommandParser](../../architecture/05-building-block-view.md#presentation-context)
-- [06 §6.3 Scenario 2 — the player types a reveal command](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.6 Other Runtime Flows — flag command](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.2 Error Handling — bad input never crashes the loop](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [10 §10.2 Q5 — Robustness (Q5.1)](../../architecture/10-quality-requirements.md#q5--robustness)
+- [05 §5.4 Presentation context — GameLoop, CommandParser](../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.3 Scenario 2 — the player types a reveal command](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.6 Other Runtime Flows — flag command](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.2 Error Handling — bad input never crashes the loop](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [10 §10.2 Q5 — Robustness (Q5.1)](../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Player
 I WANT every line I type on stdin to be fed through `CommandParser.parse` one by one, with a bad line reported instead of crashing
@@ -167,12 +167,12 @@ SO THAT I can keep playing after a typo and the loop ends cleanly at EOF
 
 **Parent**: CLI-STORY-003
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the new CLI package `minesweeper/cli/` (including `parser.py`) and its mirrored test file present in the image
@@ -204,8 +204,8 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 
 **Parent**: CLI-STORY-003
 **Architecture References**:
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the parser's new tests are discovered automatically by the existing `tests/` collection. CLI-STORY-003 adds only one new source file (`minesweeper/cli/parser.py`) and one mirrored test file (`tests/cli/test_parser.py`), both already covered by CLI-INFRA-003.1 above. The parser holds no data store (it is a pure text → Action function with in-memory values only, and the GameLoop command cycle itself belongs to CLI-STORY-004) and no logging (the domain stays silent per chapter 8.4; parse errors are returned as `CommandParseError` values and reported by the GameLoop of CLI-STORY-004, not logged by the parser), so no new INFRA work beyond CLI-INFRA-003.1 is required for CLI-STORY-003.
 
@@ -215,14 +215,14 @@ These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scen
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F1–F7 terminal surface](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.3 Scenario 2 — the updated state is rendered after a reveal](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.4 Scenario 3 — the mine is shown when the game is lost](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
-- [06 §6.5 Scenario 4 — the full board is shown when the game is won](../../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
-- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
-- [12 §12.2 Code/Model Terms — Renderer, GameState](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F1–F7 terminal surface](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — the updated state is rendered after a reveal](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.4 Scenario 3 — the mine is shown when the game is lost](../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [06 §6.5 Scenario 4 — the full board is shown when the game is won](../architecture/06-runtime-view.md#65-scenario-4--win-and-persist-best-time)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [12 §12.2 Code/Model Terms — Renderer, GameState](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -281,11 +281,11 @@ It may prepend one header line in the style `Minesweeper 3x3 · 2 mines · statu
 **Parent**: CLI-STORY-002
 **Component**: Renderer (`cli/renderer.py`)
 **Architecture References**:
-- [05 §5.4 Presentation context — Renderer](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.3 Scenario 2 — render after a reveal](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
-- [12 §12.2 Code/Model Terms — Renderer, GameState, Visibility](../../architecture/12-glossary.md#122-codemodel-terms)
+- [05 §5.4 Presentation context — Renderer](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.3 Scenario 2 — render after a reveal](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [12 §12.2 Code/Model Terms — Renderer, GameState, Visibility](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `Renderer.render(state)` to map each visibility value to exactly one character (`hidden → "."`, `flagged → "F"`, revealed safe → hint digit, revealed mine → `"*"`) as a pure function
@@ -328,9 +328,9 @@ SO THAT rendering is deterministic, side-effect free, and unit-testable in isola
 **Parent**: CLI-STORY-002
 **Component**: Renderer (printing helper)
 **Architecture References**:
-- [05 §5.4 Presentation context — Renderer, GameLoop](../../architecture/05-building-block-view.md#presentation-context)
-- [06 §6.3 Scenario 2 — the board is shown to the player after each move](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [05 §5.4 Presentation context — Renderer, GameLoop](../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.3 Scenario 2 — the board is shown to the player after each move](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
 
 AS A Player
 I WANT the rendered board to be printed to my terminal by a front-end helper
@@ -357,12 +357,12 @@ SO THAT I see the game on stdout while `render` itself stays pure and testable
 
 **Parent**: CLI-STORY-002
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the new renderer module and its mirrored test file present in the image
@@ -393,8 +393,8 @@ SO THAT the Docker image is a reproducible, self-contained test environment for 
 
 **Parent**: CLI-STORY-002
 **Architecture References**:
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the renderer's new tests in `tests/cli/test_renderer.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-002 adds only one new source file (`minesweeper/cli/renderer.py`) and one mirrored test file (`tests/cli/test_renderer.py`), both already covered by CLI-INFRA-002.1 above. The renderer holds no data store (it is a pure `GameState` → text function that keeps all state in memory as immutable values; the GameLoop render-and-read cycle itself belongs to CLI-STORY-004) and no logging (it writes text to stdout only and stays silent on stderr per chapter 8.4, so the existing GAME-STORY-001 observability scenarios already hold), so no new INFRA work beyond CLI-INFRA-002.1 is required for CLI-STORY-002.
 
@@ -404,16 +404,16 @@ These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scen
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Q1/Q2 determinism and testability](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout — `cli/setup.py`, `__main__.py` entry point](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.2 Scenario 1 — Start a New Game (assembly lives in Presentation)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [07 §7.3 How the Software Is Run — `python -m minesweeper`](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [07 §7.4 Configuration — dimensions, mine count, seed](../../architecture/07-deployment-view.md#74-configuration)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [12 §12.1 Domain Terms — Seed, Difficulty](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F2](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Q1/Q2 determinism and testability](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout — `cli/setup.py`, `__main__.py` entry point](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (assembly lives in Presentation)](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [07 §7.3 How the Software Is Run — `python -m minesweeper`](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [07 §7.4 Configuration — dimensions, mine count, seed](../architecture/07-deployment-view.md#74-configuration)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.1 Domain Terms — Seed, Difficulty](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -422,7 +422,7 @@ I WANT to start a new game by choosing the board size, mine count and seed
 SO THAT every game is reproducible and fair
 
 A `new_game(rows, cols, mines, seed)` factory (new module `minesweeper/cli/setup.py`)
-composes the existing Domain Core exactly in the order of [§6.2](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game):
+composes the existing Domain Core exactly in the order of [§6.2](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game):
 `BoardGenerator.generate(rows, cols, mines, random.Random(seed))` returns the mine-layout
 `Grid`; `HintComputer.compute(layout)` returns the hints `Grid`; the initial
 `GameState` is assembled with `GameState.initial(board=layout, hints=hints)` —
@@ -481,12 +481,12 @@ board with `Renderer.print_board`. The interactive loop is NOT part of this stor
 **Parent**: CLI-STORY-001
 **Component**: GameLoop-adjacent setup (the factory lives in `cli/setup.py`; components used: `BoardGenerator`, `HintComputer`, `GameState`)
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F2](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.2 Scenario 1 — Start a New Game (steps 1–3)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer, Seed](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F2](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (steps 1–3)](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [12 §12.2 Code/Model Terms — GameState, BoardGenerator, HintComputer, Seed](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `new_game(rows, cols, mines, seed)` in `minesweeper/cli/setup.py` to compose `BoardGenerator`, `HintComputer` and `GameState.initial` into the initial `GameState` deterministically, and to reject impossible configurations before the domain is touched
@@ -534,13 +534,13 @@ SO THAT starting a game is a pure, reproducible function and bad arguments fail 
 **Parent**: CLI-STORY-001
 **Component**: GameLoop (entry point wiring), CommandParser is NOT used here (argparse only)
 **Architecture References**:
-- [02 §2.4 Operating Environment — E2 runtime invocation `python -m minesweeper`](../../architecture/02-constraints.md#24-operating-environment)
-- [05 §5.4 Presentation context](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout — `__main__.py` entry point](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.2 Scenario 1 — Start a New Game](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [07 §7.4 Configuration](../../architecture/07-deployment-view.md#74-configuration)
-- [08 §8.3 Input Validation — validate at the boundary](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [02 §2.4 Operating Environment — E2 runtime invocation `python -m minesweeper`](../architecture/02-constraints.md#24-operating-environment)
+- [05 §5.4 Presentation context](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout — `__main__.py` entry point](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [07 §7.4 Configuration](../architecture/07-deployment-view.md#74-configuration)
+- [08 §8.3 Input Validation — validate at the boundary](../architecture/08-cross-cutting-concepts.md#83-input-validation)
 
 AS A Player
 I WANT `python -m minesweeper` to accept `--rows`, `--cols`, `--mines` and `--seed` with sensible defaults (9x9, 10 mines, seed 42)
@@ -578,12 +578,12 @@ SO THAT I can start a game with one command and choose a reproducible configurat
 
 **Parent**: CLI-STORY-001
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the new modules `minesweeper/__main__.py` and `minesweeper/cli/setup.py` and their mirrored test file present in the image
@@ -620,8 +620,8 @@ SO THAT the Docker image stays a reproducible, self-contained environment in whi
 
 **Parent**: CLI-STORY-001
 **Architecture References**:
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
 
 These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the setup story's new tests in `tests/cli/test_setup.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-001 adds only two new source files (`minesweeper/cli/setup.py`, `minesweeper/__main__.py`) and one mirrored test file (`tests/cli/test_setup.py`), all covered by CLI-INFRA-001.1 above. The factory holds no data store (the `GameState`, board `Grid`, and hints `Grid` are immutable in-memory values; a pytest test in the GAME-STORY-001 INFRA scenarios already proves nothing is written to disk, and there is no GameLoop command cycle yet — that is CLI-STORY-004) and no logging (`setup` and `__main__` write the rendered board to stdout only and stay silent on stderr per chapter 8.4; a fatal `InvalidBoardConfig` or `ValueError` from `new_game` must exit with a non-zero code and a clear message on stderr, §8.2, which `__main__` implements as a plain `raise`/`SystemExit` with no logger). Note: the separate playable `minesweeper` Docker image (`docker run -it --rm minesweeper` starting the interactive game) belongs to CLI-STORY-004's INFRA, not this story — CLI-STORY-001 ships only the entry point and the setup factory inside the existing `kata-tests` image — so no new INFRA work beyond CLI-INFRA-001.1 is required for CLI-STORY-001.
 
@@ -631,27 +631,27 @@ These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scen
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F1–F7 terminal surface](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [01 §1.3 Quality Goals — Q3 Simplicity / Maintainability](../../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
-- [02 §2.4 Operating Environment — E2 invocation, E3 stdin, E4 stdout, E6 exit codes](../../architecture/02-constraints.md#24-operating-environment)
-- [05 §5.4 Component Level — Minesweeper CLI](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [05 §5.4 Presentation context — GameLoop, CommandParser, Renderer](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout — `cli/loop.py`](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.2 Scenario 1 — Start a New Game (restart re-runs setup)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [06 §6.3 Scenario 2 — reveal loop: render → read → parse → apply → render](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.4 Scenario 3 — loss prints a restart/quit prompt](../../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
-- [06 §6.6 Other Runtime Flows — Restart and Quit](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [07 §7.3 How the Software Is Run — entry point starts the GameLoop](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [07 §7.4 Configuration — dimensions, mine count, seed on stdin/args](../../architecture/07-deployment-view.md#74-configuration)
-- [08 §8.2 Error Handling — bad input and domain errors never crash the loop](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — validate at the boundary](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [08 §8.4 Logging and Diagnostics — board on stdout, diagnostics on stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [09 ADR-001 Technology Stack — stdlib-only runtime image](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes, Q6.1 responsive session)](../../architecture/10-quality-requirements.md#q5--robustness)
-- [12 §12.1 Domain Terms — Status](../../architecture/12-glossary.md#121-domain-terms-the-game)
-- [12 §12.2 Code/Model Terms — GameLoop, CommandParser, Renderer](../../architecture/12-glossary.md#122-codemodel-terms)
+- [01 §1.2 Requirements Overview — F1–F7 terminal surface](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [01 §1.3 Quality Goals — Q3 Simplicity / Maintainability](../architecture/01-introduction-and-goals.md#13-quality-goals-top-priorities)
+- [02 §2.4 Operating Environment — E2 invocation, E3 stdin, E4 stdout, E6 exit codes](../architecture/02-constraints.md#24-operating-environment)
+- [05 §5.4 Component Level — Minesweeper CLI](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [05 §5.4 Presentation context — GameLoop, CommandParser, Renderer](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout — `cli/loop.py`](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (restart re-runs setup)](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [06 §6.3 Scenario 2 — reveal loop: render → read → parse → apply → render](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.4 Scenario 3 — loss prints a restart/quit prompt](../architecture/06-runtime-view.md#64-scenario-3--reveal-a-mine--lose)
+- [06 §6.6 Other Runtime Flows — Restart and Quit](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [07 §7.3 How the Software Is Run — entry point starts the GameLoop](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [07 §7.4 Configuration — dimensions, mine count, seed on stdin/args](../architecture/07-deployment-view.md#74-configuration)
+- [08 §8.2 Error Handling — bad input and domain errors never crash the loop](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — validate at the boundary](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [08 §8.4 Logging and Diagnostics — board on stdout, diagnostics on stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [09 ADR-001 Technology Stack — stdlib-only runtime image](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes, Q6.1 responsive session)](../architecture/10-quality-requirements.md#q5--robustness)
+- [12 §12.1 Domain Terms — Status](../architecture/12-glossary.md#121-domain-terms-the-game)
+- [12 §12.2 Code/Model Terms — GameLoop, CommandParser, Renderer](../architecture/12-glossary.md#122-codemodel-terms)
 
 ## Original Story
 
@@ -660,28 +660,28 @@ I WANT to play turn after turn in one session, restart with a fresh board, and q
 SO THAT I can finish or replay a game without relaunching the program
 
 `GameLoop` (new module `minesweeper/cli/loop.py`) drives the interactive session exactly as
-[§6.2](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game) and
-[§6.6](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only) describe: render the
+[§6.2](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game) and
+[§6.6](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only) describe: render the
 current `GameState`, read one `stdin` line, parse it with `CommandParser`, dispatch the parsed value
 (a `Reveal`, a `Flag`, or a control command), render the resulting state, and repeat until `quit`
 (or EOF). `CommandParser.parse` gains the control verbs `restart` and `quit` (case-insensitive,
 returning pure `Restart()` / `Quit()` value records), sitting alongside the existing reveal/flag
 grammar from CLI-STORY-003; parsing still never raises. **Restart** discards the current state and
 re-runs the Scenario 1 setup with the same `(rows, cols, mines, seed)` — per
-[§6.6](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only) "optionally with the
+[§6.6](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only) "optionally with the
 same seed for a replayable board" — so the fresh board is identical to the opening board. **Quit**
 stops the loop and the process exits `0`
-([E6](../../architecture/02-constraints.md#24-operating-environment)); no state is persisted.
+([E6](../architecture/02-constraints.md#24-operating-environment)); no state is persisted.
 `minesweeper/__main__.py` changes from print-and-exit (CLI-STORY-001) to starting this loop.
 
-Errors follow [§8.2](../../architecture/08-cross-cutting-concepts.md#82-error-handling): a
+Errors follow [§8.2](../architecture/08-cross-cutting-concepts.md#82-error-handling): a
 `CommandParseError` prints `invalid command: <message>`, and a domain `CellOutOfBoundsError` from
 `GameEngine.apply` prints `invalid move: <message>`; both messages go to `stdout` (prompts), the
 state is unchanged, and the loop re-renders and continues (Q5.1). Diagnostics only go to `stderr`
-via stdlib `logging` ([§8.4](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)).
+via stdlib `logging` ([§8.4](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)).
 A win or loss ends play but not the session: the final board is rendered and the loop keeps
 accepting `restart`/`quit`. Score persistence is the optional, removable `ScoreAdapter` concern
-([ADR-006](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation),
+([ADR-006](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation),
 SCORE stories); this story writes no file. A separate playable image (`Dockerfile.play`,
 `docker build -t minesweeper -f Dockerfile.play .`, `docker run -it --rm minesweeper`) runs the
 entry point as `CMD`, distinct from the `kata-tests` test image.
@@ -732,16 +732,16 @@ entry point as `CMD`, distinct from the `kata-tests` test image.
 **Parent**: CLI-STORY-004
 **Component**: GameLoop (`cli/loop.py`, pure session controller), CommandParser (`cli/parser.py`, control verbs)
 **Architecture References**:
-- [05 §5.4 Presentation context — GameLoop, CommandParser](../../architecture/05-building-block-view.md#presentation-context)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [06 §6.2 Scenario 1 — Start a New Game (restart re-runs setup)](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [06 §6.3 Scenario 2 — apply the parsed action through GameEngine](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.6 Other Runtime Flows — Restart and Quit](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.2 Error Handling — domain exceptions become messages, state unchanged](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — parser validates shape, domain validates bounds](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
-- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../../architecture/10-quality-requirements.md#q5--robustness)
-- [12 §12.2 Code/Model Terms — GameLoop, CommandParser, GameState, Status](../../architecture/12-glossary.md#122-codemodel-terms)
+- [05 §5.4 Presentation context — GameLoop, CommandParser](../architecture/05-building-block-view.md#presentation-context)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [06 §6.2 Scenario 1 — Start a New Game (restart re-runs setup)](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [06 §6.3 Scenario 2 — apply the parsed action through GameEngine](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.6 Other Runtime Flows — Restart and Quit](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.2 Error Handling — domain exceptions become messages, state unchanged](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — parser validates shape, domain validates bounds](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [09 ADR-004 Deterministic Domain via Injected Seed and Immutable Transitions](../architecture/09-architecture-decisions.md#adr-004-deterministic-domain-via-injected-seed-and-immutable-transitions)
+- [10 §10.2 Q5 — Robustness (Q5.1 bad input never crashes)](../architecture/10-quality-requirements.md#q5--robustness)
+- [12 §12.2 Code/Model Terms — GameLoop, CommandParser, GameState, Status](../architecture/12-glossary.md#122-codemodel-terms)
 
 AS A Developer
 I WANT `GameSession` to parse `restart`/`quit`, apply one parsed command at a time, and return the next state plus an optional message and an exit flag, with no I/O
@@ -804,13 +804,13 @@ SO THAT the loop's control flow is pure, deterministic, and unit-testable before
 **Parent**: CLI-STORY-004
 **Component**: GameLoop (`cli/loop.py`)
 **Architecture References**:
-- [05 §5.4 Presentation context — GameLoop, CommandParser, Renderer](../../architecture/05-building-block-view.md#presentation-context)
-- [06 §6.2 Scenario 1 — render the opening board and prompt for input](../../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
-- [06 §6.3 Scenario 2 — the loop repeats after each command](../../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
-- [06 §6.6 Other Runtime Flows — Restart and Quit](../../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
-- [08 §8.2 Error Handling — short invalid-command message and re-prompt](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.4 Logging and Diagnostics — game output on stdout, diagnostics on stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [10 §10.2 Q5/Q6 — bad input continues, re-render is immediate](../../architecture/10-quality-requirements.md#q5--robustness)
+- [05 §5.4 Presentation context — GameLoop, CommandParser, Renderer](../architecture/05-building-block-view.md#presentation-context)
+- [06 §6.2 Scenario 1 — render the opening board and prompt for input](../architecture/06-runtime-view.md#62-scenario-1--start-a-new-game)
+- [06 §6.3 Scenario 2 — the loop repeats after each command](../architecture/06-runtime-view.md#63-scenario-2--reveal-a-safe-cell-with-flood-fill)
+- [06 §6.6 Other Runtime Flows — Restart and Quit](../architecture/06-runtime-view.md#66-other-runtime-flows-text-only)
+- [08 §8.2 Error Handling — short invalid-command message and re-prompt](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.4 Logging and Diagnostics — game output on stdout, diagnostics on stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [10 §10.2 Q5/Q6 — bad input continues, re-render is immediate](../architecture/10-quality-requirements.md#q5--robustness)
 
 AS A Player
 I WANT the loop to print the board, consume one line at a time, report a bad line, reset on `restart`, and stop on `quit`
@@ -841,13 +841,13 @@ SO THAT I can play a whole session against captured streams with no surprises on
 
 **Parent**: CLI-STORY-004
 **Architecture References**:
-- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../../architecture/02-constraints.md#21-technical-constraints)
-- [02 §2.3 Conventions — C6 test layout mirrors source](../../architecture/02-constraints.md#23-conventions-and-coding-standards)
-- [02 §2.4 Operating Environment — E2 `python -m minesweeper`, E3 stdin, E6 exit codes](../../architecture/02-constraints.md#24-operating-environment)
-- [05 §5.5 Module / Package Layout](../../architecture/05-building-block-view.md#55-module--package-layout)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-001 Technology Stack](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [02 §2.1 Technical Constraints — T1 Python 3.12, T2 stdlib only, T3 pytest test-only](../architecture/02-constraints.md#21-technical-constraints)
+- [02 §2.3 Conventions — C6 test layout mirrors source](../architecture/02-constraints.md#23-conventions-and-coding-standards)
+- [02 §2.4 Operating Environment — E2 `python -m minesweeper`, E3 stdin, E6 exit codes](../architecture/02-constraints.md#24-operating-environment)
+- [05 §5.5 Module / Package Layout](../architecture/05-building-block-view.md#55-module--package-layout)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-001 Technology Stack](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` plus `docker run --rm kata-tests` to run the loop tests, and a separate `Dockerfile.play` image to build and play the game via `docker run -it --rm minesweeper`
@@ -892,9 +892,9 @@ SO THAT the test image stays reproducible while the game also ships as a self-co
 
 **Parent**: CLI-STORY-004
 **Architecture References**:
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
-- [08 §8.4 Logging and Diagnostics](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [08 §8.5 Testing Strategy](../../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [08 §8.4 Logging and Diagnostics](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [08 §8.5 Testing Strategy](../architecture/08-cross-cutting-concepts.md#85-testing-strategy)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
-These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the loop's new tests in `tests/cli/test_loop.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-004 adds one source module (`minesweeper/cli/loop.py`), its mirrored test file (`tests/cli/test_loop.py`), and the separate playable `Dockerfile.play` image, all covered by CLI-INFRA-004.1 above. The loop keeps state in memory as immutable `GameState` values and writes no data store: a pytest test in `tests/cli/test_loop.py` asserts the loop creates no file under `tmp_path`, and score persistence remains the optional `ScoreAdapter` concern of the SCORE stories ([ADR-006](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)), so INFRA .3 needs no new work. Observability follows the existing setup: the board and prompts go to `stdout`, diagnostics go to `stderr` via standard-library `logging` ([§8.4](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)), a fatal unexpected error makes `__main__` exit non-zero ([E6](../../architecture/02-constraints.md#24-operating-environment)), and the logs are visible in the `docker run` output; no new monitoring infrastructure is introduced, so INFRA .4 is covered by GAME-INFRA-001.4.
+These scenarios are covered by the already-implemented GAME-STORY-001 INFRA scenarios (GAME-INFRA-001.2, GAME-INFRA-001.3, GAME-INFRA-001.4): the `kata-tests` Docker image and its test wiring (`docker build -t kata-tests .`, `docker run --rm kata-tests` running `python -m pytest tests/`, the pre-commit `docker-test` hook and the GitHub Actions workflow) already exist, and the loop's new tests in `tests/cli/test_loop.py` are discovered automatically by the existing `tests/` collection. CLI-STORY-004 adds one source module (`minesweeper/cli/loop.py`), its mirrored test file (`tests/cli/test_loop.py`), and the separate playable `Dockerfile.play` image, all covered by CLI-INFRA-004.1 above. The loop keeps state in memory as immutable `GameState` values and writes no data store: a pytest test in `tests/cli/test_loop.py` asserts the loop creates no file under `tmp_path`, and score persistence remains the optional `ScoreAdapter` concern of the SCORE stories ([ADR-006](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)), so INFRA .3 needs no new work. Observability follows the existing setup: the board and prompts go to `stdout`, diagnostics go to `stderr` via standard-library `logging` ([§8.4](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)), a fatal unexpected error makes `__main__` exit non-zero ([E6](../architecture/02-constraints.md#24-operating-environment)), and the logs are visible in the `docker run` output; no new monitoring infrastructure is introduced, so INFRA .4 is covered by GAME-INFRA-001.4.

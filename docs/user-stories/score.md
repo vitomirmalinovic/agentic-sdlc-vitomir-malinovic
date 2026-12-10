@@ -2,15 +2,15 @@
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F8](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Presentation context — ScoreAdapter](../../architecture/05-building-block-view.md#54-presentation-context)
-- [07 Deployment View — local JSON file](../../architecture/07-deployment-view.md)
-- [08 §8.2 Error Handling — score-file degradation (I3)](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — score-file boundary (I3)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
-- [10 §10.1 Quality Tree — Robustness / Graceful degradation on bad/missing score file](../../architecture/10-quality-requirements.md#101-quality-tree)
-- [11 §11.1 R3 — JSON score schema drift / silent data loss](../../architecture/11-risks-and-technical-debts.md#111-risks)
+- [01 §1.2 Requirements Overview — F8](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Presentation context — ScoreAdapter](../architecture/05-building-block-view.md#54-presentation-context)
+- [07 Deployment View — local JSON file](../architecture/07-deployment-view.md)
+- [08 §8.2 Error Handling — score-file degradation (I3)](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — score-file boundary (I3)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [10 §10.1 Quality Tree — Robustness / Graceful degradation on bad/missing score file](../architecture/10-quality-requirements.md#101-quality-tree)
+- [11 §11.1 R3 — JSON score schema drift / silent data loss](../architecture/11-risks-and-technical-debts.md#111-risks)
 
 ## Original Story
 
@@ -130,9 +130,9 @@ SO THAT a corrupt or missing file never prevents me from playing
 
 **Parent**: SCORE-STORY-002
 **Architecture References**:
-- [05 §5.4 Presentation context — ScoreAdapter](../../architecture/05-building-block-view.md#54-presentation-context)
-- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [05 §5.4 Presentation context — ScoreAdapter](../architecture/05-building-block-view.md#54-presentation-context)
+- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 AS A Developer
 I WANT a `minesweeper/score/` package with an `adapter.py` stub and a matching `tests/score/` package
@@ -164,11 +164,11 @@ SO THAT the Docker image builds, the import works, and pytest can discover score
 **Parent**: SCORE-STORY-002
 **Component**: ScoreAdapter
 **Architecture References**:
-- [08 §8.2 Error Handling — score-file degradation (I3)](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.3 Input Validation — score-file boundary (I3)](../../architecture/08-cross-cutting-concepts.md#83-input-validation)
-- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
-- [11 §11.1 R3 — JSON score schema drift / silent data loss](../../architecture/11-risks-and-technical-debts.md#111-risks)
+- [08 §8.2 Error Handling — score-file degradation (I3)](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.3 Input Validation — score-file boundary (I3)](../architecture/08-cross-cutting-concepts.md#83-input-validation)
+- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [11 §11.1 R3 — JSON score schema drift / silent data loss](../architecture/11-risks-and-technical-debts.md#111-risks)
 
 AS A Developer
 I WANT `ScoreAdapter.load(path)` to return `{}` on any read or parse failure
@@ -243,10 +243,10 @@ SO THAT a missing or corrupt file never raises an exception in the game
 **Parent**: SCORE-STORY-002
 **Component**: ScoreAdapter
 **Architecture References**:
-- [08 §8.2 Error Handling — score-file degradation (I3)](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [09 ADR-001 Technology Stack — stdlib `pathlib`, `json`](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [08 §8.2 Error Handling — score-file degradation (I3)](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [08 §8.4 Logging and Diagnostics — score-file degradation logged to stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [09 ADR-001 Technology Stack — stdlib `pathlib`, `json`](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 AS A Developer
 I WANT `ScoreAdapter.save(path, data)` to write JSON atomically and swallow `OSError` silently
@@ -293,10 +293,10 @@ SO THAT a permission failure never crashes the game
 **Parent**: SCORE-STORY-002
 **Component**: GameLoop
 **Architecture References**:
-- [05 §5.4 Presentation context — GameLoop, ScoreAdapter](../../architecture/05-building-block-view.md#54-presentation-context)
-- [08 §8.2 Error Handling — score-file degradation not propagated](../../architecture/08-cross-cutting-concepts.md#82-error-handling)
-- [09 ADR-002 Hexagonal Architecture — adapters catch their own errors](../../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [05 §5.4 Presentation context — GameLoop, ScoreAdapter](../architecture/05-building-block-view.md#54-presentation-context)
+- [08 §8.2 Error Handling — score-file degradation not propagated](../architecture/08-cross-cutting-concepts.md#82-error-handling)
+- [09 ADR-002 Hexagonal Architecture — adapters catch their own errors](../architecture/09-architecture-decisions.md#adr-002-hexagonal-architecture-ports-and-adapters)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 AS A Player
 I WANT the CLI to start and finish normally regardless of score-file availability
@@ -342,11 +342,11 @@ SO THAT a missing file or write error never interrupts my game
 
 **Priority**: SUPPORTING
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F8](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [03 §3.3 External Interfaces — I3 best-time records](../../architecture/03-context-and-scope.md#33-external-interfaces)
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [07 §7.4 Configuration — score file path](../../architecture/07-deployment-view.md#74-configuration)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [01 §1.2 Requirements Overview — F8](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [03 §3.3 External Interfaces — I3 best-time records](../architecture/03-context-and-scope.md#33-external-interfaces)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [07 §7.4 Configuration — score file path](../architecture/07-deployment-view.md#74-configuration)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 ## Original Story
 
@@ -422,9 +422,9 @@ SO THAT I can track personal bests across sessions and see my current record whe
 **Parent**: SCORE-STORY-001
 **Component**: ScoreAdapter
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F8](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [01 §1.2 Requirements Overview — F8](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 AS A Developer
 I WANT a pure `ScoreAdapter.update_best_time(scores, difficulty, elapsed_seconds)` function that returns a new dict
@@ -486,9 +486,9 @@ SO THAT the caller can decide when to persist and the function is trivially unit
 **Parent**: SCORE-STORY-001
 **Component**: ScoreAdapter
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F8](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
+- [01 §1.2 Requirements Overview — F8](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-007 Plain-Text Terminal Rendering (No curses)](../architecture/09-architecture-decisions.md#adr-007-plain-text-terminal-rendering-no-curses)
 
 AS A Developer
 I WANT a pure `ScoreAdapter.format_best_times(scores)` function that returns a human-readable string
@@ -528,10 +528,10 @@ SO THAT the Renderer or GameLoop can display records without formatting logic sc
 **Parent**: SCORE-STORY-001
 **Component**: GameLoop
 **Architecture References**:
-- [01 §1.2 Requirements Overview — F8](../../architecture/01-introduction-and-goals.md#12-requirements-overview)
-- [03 §3.3 External Interfaces — I3 best-time records](../../architecture/03-context-and-scope.md#33-external-interfaces)
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [01 §1.2 Requirements Overview — F8](../architecture/01-introduction-and-goals.md#12-requirements-overview)
+- [03 §3.3 External Interfaces — I3 best-time records](../architecture/03-context-and-scope.md#33-external-interfaces)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
 
 AS A Player
 I WANT the game to record my clear time when I win and show my current best at the start of each game
@@ -594,9 +594,9 @@ SO THAT I get immediate feedback on a new personal best and can see my standing 
 
 **Parent**: SCORE-STORY-001
 **Architecture References**:
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
-- [07 §7.3 How the Software Is Run](../../architecture/07-deployment-view.md#73-how-the-software-is-run)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [07 §7.3 How the Software Is Run](../architecture/07-deployment-view.md#73-how-the-software-is-run)
 
 AS A Developer
 I WANT `docker build -t kata-tests .` to succeed with the score package and its tests present
@@ -627,8 +627,8 @@ SO THAT the SCORE-STORY-001 test suite is discoverable inside the container
 
 **Parent**: SCORE-STORY-001
 **Architecture References**:
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../../architecture/09-architecture-decisions.md#adr-001-technology-stack)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-001 Technology Stack — stdlib only, pytest test-time only](../architecture/09-architecture-decisions.md#adr-001-technology-stack)
 
 AS A Developer
 I WANT `docker run --rm kata-tests` to run all three `update_best_time` scenarios and both
@@ -657,9 +657,9 @@ SO THAT the SCORE-STORY-001 acceptance criteria are verified inside the containe
 
 **Parent**: SCORE-STORY-001
 **Architecture References**:
-- [05 §5.4 Component Level — Storage adapter](../../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
-- [07 §7.6 Failure and Recovery](../../architecture/07-deployment-view.md#76-failure-and-recovery)
+- [05 §5.4 Component Level — Storage adapter](../architecture/05-building-block-view.md#54-component-level--minesweeper-cli)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [07 §7.6 Failure and Recovery](../architecture/07-deployment-view.md#76-failure-and-recovery)
 
 AS A Developer
 I WANT a pytest test to confirm that `update_best_time` does not write to disk
@@ -702,9 +702,9 @@ SO THAT the domain layer stays free of I/O side-effects
 
 **Parent**: SCORE-STORY-001
 **Architecture References**:
-- [08 §8.4 Logging and Diagnostics — logging to stderr](../../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
-- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
-- [07 §7.6 Failure and Recovery](../../architecture/07-deployment-view.md#76-failure-and-recovery)
+- [08 §8.4 Logging and Diagnostics — logging to stderr](../architecture/08-cross-cutting-concepts.md#84-logging-and-diagnostics)
+- [09 ADR-006 Optional Local JSON Score Persistence with Graceful Degradation](../architecture/09-architecture-decisions.md#adr-006-optional-local-json-score-persistence-with-graceful-degradation)
+- [07 §7.6 Failure and Recovery](../architecture/07-deployment-view.md#76-failure-and-recovery)
 
 AS A Developer
 I WANT save errors to be logged to stderr at WARNING level and score I/O to never appear on stdout
