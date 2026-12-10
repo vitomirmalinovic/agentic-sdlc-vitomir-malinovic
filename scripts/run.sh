@@ -16,7 +16,7 @@ cd "$ROOT"
 
 TEST_IMAGE="kata-tests"
 PLAY_IMAGE="minesweeper-play"
-DOCS_OUT="docs/sphinx/_build/html"
+DOCS_OUT="docs/_build/html"
 SCORES_DIR="${HOME}/.local/share/minesweeper"
 VENV="$ROOT/.venv-run"
 
@@ -52,7 +52,7 @@ local_venv() {
         info "Creating $VENV with $py"
         "$py" -m venv "$VENV"
     fi
-    "$VENV/bin/pip" install -q -r requirements.txt -r docs/sphinx/requirements.txt
+    "$VENV/bin/pip" install -q -r requirements.txt -r docs/requirements.txt
 }
 
 # --- commands ---------------------------------------------------------------
@@ -93,15 +93,15 @@ cmd_play() {
 }
 
 cmd_docs() {
-    rm -rf docs/sphinx/_build
+    rm -rf docs/_build && sed 's#](docs/#](#g' README.md > docs/README.md
     if [ ${#DOCKER[@]} -gt 0 ]; then
         "${DOCKER[@]}" run --rm -v "$ROOT:/src" -w /src -u "$(id -u):$(id -g)" \
             -e HOME=/tmp python:3.12-slim sh -c \
-            "pip install -q --user --no-warn-script-location --disable-pip-version-check -r docs/sphinx/requirements.txt &&
-             python -m sphinx -b html -q docs/sphinx $DOCS_OUT"
+            "pip install -q --user --no-warn-script-location --disable-pip-version-check -r docs/requirements.txt &&
+             python -m sphinx -b html -q docs $DOCS_OUT"
     else
         local_venv
-        "$VENV/bin/python" -m sphinx -b html -q docs/sphinx "$DOCS_OUT"
+        "$VENV/bin/python" -m sphinx -b html -q docs "$DOCS_OUT"
     fi
     info "Docs built: $ROOT/$DOCS_OUT/index.html"
     if command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
